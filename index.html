@@ -296,6 +296,64 @@
                         </div>
                     </section>
 
+                    <!-- ==================== 2. KALENDER AKADEMIK ==================== -->
+                    <section id="tab-kalender" class="tab-content hidden fade-in space-y-6">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                    <i data-lucide="calendar-days" class="w-5 h-5 text-blue-600"></i>
+                                    Kalender Akademik Semester Genap 2026/2027
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Klik tanggal mana saja untuk melihat status Hari Belajar Efektif (HBE) atau jadwal mengajar.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                                <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">HBE: Hari Efektif</span>
+                                <span class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 border border-rose-200">LHB: Libur Besar</span>
+                                <span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200">KPP: Permulaan Puasa</span>
+                                <span class="px-2 py-1 rounded-lg bg-sky-100 text-sky-700 border border-sky-200">LRI: Ramadhan/Idul Fitri</span>
+                                <span class="px-2 py-1 rounded-lg bg-purple-100 text-purple-700 border border-purple-200">LS2: Libur Semester</span>
+                                <span class="px-2 py-1 rounded-lg bg-amber-200 text-amber-900 border border-amber-300">ADJ: Penyesuaian</span>
+                            </div>
+                        </div>
+
+                        <!-- Detail Tanggal Terpilih -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h4 id="kal-detail-title" class="font-bold text-slate-900 text-sm">Pilih Tanggal pada Kalender</h4>
+                                    <p id="kal-detail-subtitle" class="text-xs text-slate-500">Detail status pembelajaran akan muncul di sini.</p>
+                                </div>
+                                <span id="kal-detail-status-badge" class="hidden px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto">-</span>
+                            </div>
+                            <div id="kal-detail-content" class="text-xs text-slate-500"></div>
+                        </div>
+
+                        <!-- Grid Kalender Jan–Jul 2027 -->
+                        <div id="kalender-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+                        <!-- Penyesuaian Kalender (Khusus Admin/Guru) -->
+                        <div id="kalender-adjustment-card" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                    <i data-lucide="calendar-plus" class="w-4 h-4 text-amber-600"></i>
+                                    Penyesuaian Kalender (Libur Tambahan / Kegiatan / Izin)
+                                </h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Tandai tanggal tertentu sebagai Hari Libur, Kegiatan Sekolah, Guru Sakit, atau Guru Izin agar tersinkron dengan Dashboard, Absensi, dan Pengingat Jadwal.</p>
+                            </div>
+                            <form onsubmit="addCalendarAdjustment(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                                <input type="date" id="adj-date" required class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                                <select id="adj-type" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                                    <option value="Hari Libur">Hari Libur</option>
+                                    <option value="Kegiatan Sekolah">Kegiatan Sekolah</option>
+                                    <option value="Guru Sakit">Guru Sakit</option>
+                                    <option value="Guru Izin">Guru Izin</option>
+                                </select>
+                                <input type="text" id="adj-reason" placeholder="Keterangan (opsional)..." class="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
+                                <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Simpan</button>
+                            </form>
+                        </div>
+                    </section>
+
                     <!-- ==================== 3. DATA MURID & ABSENSI ==================== -->
                     <section id="tab-murid" class="tab-content hidden fade-in space-y-5">
                         <!-- Top Controls -->
@@ -429,9 +487,9 @@
                         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                             <div class="flex flex-wrap gap-2">
                                 <button onclick="filterMateri('all')" data-mfilter="all" class="mfilter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">Semua Mapel</button>
-                                <button onclick="filterMateri('IPS')" data-mfilter="IPS" class="mfilter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">IPS (7A)</button>
-                                <button onclick="filterMateri('Sejarah')" data-mfilter="Sejarah" class="mfilter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">Sejarah (10)</button>
-                                <button onclick="filterMateri('Sosiologi')" data-mfilter="Sosiologi" class="mfilter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">Sosiologi (10)</button>
+                                <button onclick="filterMateri('IPS')" data-mfilter="IPS" class="mfilter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">IPS (VII)</button>
+                                <button onclick="filterMateri('Sejarah')" data-mfilter="Sejarah" class="mfilter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">Sejarah (X)</button>
+                                <button onclick="filterMateri('Sosiologi')" data-mfilter="Sosiologi" class="mfilter-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">Sosiologi (X)</button>
                             </div>
                             <form onsubmit="addMateri(event)" class="flex flex-wrap sm:flex-nowrap gap-2">
                                 <select id="new-materi-mapel" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
@@ -643,7 +701,6 @@
                                     <input type="time" id="jadwal-mulai" value="07:30" required class="sm:col-span-2 px-2 py-2 rounded-lg border border-slate-200 bg-white text-xs">
                                     <input type="time" id="jadwal-selesai" value="08:50" required class="sm:col-span-2 px-2 py-2 rounded-lg border border-slate-200 bg-white text-xs">
                                     <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Tambah Jadwal</button>
-                                    <input type="url" id="jadwal-slide" placeholder="Link Slide Presentasi / Media Pembelajaran (opsional: https://...)" class="sm:col-span-12 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
                                 </form>
                                 <div id="jadwal-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                             </div>
@@ -749,7 +806,7 @@
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                     <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 space-y-2">
-                                        <label class="block text-xs font-bold text-blue-800">IPS (Kelas 7A)</label>
+                                        <label class="block text-xs font-bold text-blue-800">IPS (Kelas VII)</label>
                                         <select id="set-tone-IPS" class="w-full px-2.5 py-2 rounded-lg border border-blue-200 bg-white text-xs font-semibold">
                                             <option value="chime">Chime Lembut</option>
                                             <option value="bell">Bel Sekolah</option>
@@ -759,7 +816,7 @@
                                         <button type="button" onclick="playNotificationSound(document.getElementById('set-tone-IPS').value, 'IPS')" class="w-full py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold flex items-center justify-center gap-1"><i data-lucide="play" class="w-3 h-3"></i> Tes Suara</button>
                                     </div>
                                     <div class="p-3 rounded-xl bg-amber-50 border border-amber-100 space-y-2">
-                                        <label class="block text-xs font-bold text-amber-800">Sejarah (Kelas 10)</label>
+                                        <label class="block text-xs font-bold text-amber-800">Sejarah (Kelas X)</label>
                                         <select id="set-tone-Sejarah" class="w-full px-2.5 py-2 rounded-lg border border-amber-200 bg-white text-xs font-semibold">
                                             <option value="bell">Bel Sekolah</option>
                                             <option value="chime">Chime Lembut</option>
@@ -769,7 +826,7 @@
                                         <button type="button" onclick="playNotificationSound(document.getElementById('set-tone-Sejarah').value, 'Sejarah')" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold flex items-center justify-center gap-1"><i data-lucide="play" class="w-3 h-3"></i> Tes Suara</button>
                                     </div>
                                     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100 space-y-2">
-                                        <label class="block text-xs font-bold text-emerald-800">Sosiologi (Kelas 10)</label>
+                                        <label class="block text-xs font-bold text-emerald-800">Sosiologi (Kelas X)</label>
                                         <select id="set-tone-Sosiologi" class="w-full px-2.5 py-2 rounded-lg border border-emerald-200 bg-white text-xs font-semibold">
                                             <option value="marimba">Marimba Ceria</option>
                                             <option value="chime">Chime Lembut</option>
@@ -1070,13 +1127,14 @@
             const u = document.getElementById('login-username').value.trim();
             const p = document.getElementById('login-password').value.trim();
             const errEl = document.getElementById('login-error');
+            const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
             let found = (state.users || []).find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
 
             if (!found) {
                 for (const [kelas, list] of Object.entries(state.students || {})) {
                     const m = (list || []).find(s =>
-                        s.nama && s.nama.trim().toLowerCase() === u.toLowerCase() &&
+                        s.nama && norm(s.nama) === norm(u) &&
                         String(s.nis || '').trim() === p
                     );
                     if (m) {
@@ -1124,10 +1182,7 @@
             if (!list) return;
             list.innerHTML = (state.schedules || []).map(j => {
                 const c = mapelColors[j.mapel] || mapelColors.IPS;
-                const slideBadge = j.slideUrl
-                    ? `<a href="${j.slideUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 mt-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold hover:bg-indigo-100">Buka Slide / Media</a>`
-                    : '';
-                return `<div class="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-3"><div><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${j.mapel}</span><span class="text-xs font-bold text-slate-800">Kelas ${j.kelas}</span></div><p class="text-xs text-slate-500 mt-1">${j.hari}, ${j.mulai} – ${j.selesai} (${j.jp} JP)</p>${slideBadge}</div><div class="flex gap-1"><button onclick="deleteJadwal('${j.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`;
+                return `<div class="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-3"><div><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${j.mapel}</span><span class="text-xs font-bold text-slate-800">Kelas ${j.kelas}</span></div><p class="text-xs text-slate-500 mt-1">${j.hari}, ${j.mulai} – ${j.selesai} (${j.jp} JP)</p></div><div class="flex gap-1"><button onclick="deleteJadwal('${j.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`;
             }).join('');
             const remInp = document.getElementById('reminder-minutes');
             if (remInp) remInp.value = state.settings.reminderMinutes || 10;
@@ -1196,6 +1251,9 @@
             if (tabName === 'pengaturan') {
                 if (typeof renderJadwal === 'function') renderJadwal();
                 if (typeof renderKKTPSettings === 'function') renderKKTPSettings();
+                if (typeof renderMapelList === 'function') renderMapelList();
+                if (typeof renderKelasList === 'function') renderKelasList();
+                if (typeof renderWelcomeMessages === 'function') renderWelcomeMessages();
                 if (typeof renderAccountsList === 'function') renderAccountsList();
             }
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -1275,11 +1333,22 @@
             const kelasSel = document.getElementById('portal-kelas');
             const muridSel = document.getElementById('portal-murid-select');
             if (!kelasSel || !muridSel) return;
+
+            const isMuridLocked = currentUser && currentUser.role === 'murid' && currentUser.studentId && currentUser.kelas;
+            if (isMuridLocked) {
+                kelasSel.value = currentUser.kelas;
+                kelasSel.disabled = true;
+                muridSel.disabled = true;
+            } else {
+                kelasSel.disabled = false;
+                muridSel.disabled = false;
+            }
+
             const kelas = kelasSel.value;
             const list = (state.students && state.students[kelas]) || [];
             const prev = muridSel.value;
             muridSel.innerHTML = list.map(s => `<option value="${s.id}">${s.nama} (${s.nis || '-'})</option>`).join('');
-            if (currentUser && currentUser.role === 'murid' && currentUser.studentId && currentUser.kelas === kelas) {
+            if (isMuridLocked) {
                 muridSel.value = currentUser.studentId;
             } else if (list.some(s => s.id === prev)) {
                 muridSel.value = prev;
@@ -1305,7 +1374,8 @@
             portalCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
             portalCharts = [];
 
-            const mapels = kelas === '7A' ? ['IPS'] : ['Sejarah', 'Sosiologi'];
+            const isSMP = kelas.startsWith('VII') || kelas.startsWith('7') || kelas.startsWith('VIII') || kelas.startsWith('8') || kelas.startsWith('IX') || kelas.startsWith('9');
+            const mapels = isSMP ? ['IPS'] : ['Sejarah', 'Sosiologi'];
             const barLabels = [];
             const barAvg = [];
             const barKktp = [];
@@ -1575,8 +1645,8 @@
                 const now = new Date();
                 const iso = now.toISOString().split('T')[0];
                 const kal = getKalStatus(iso);
-                // Hanya bunyikan pengingat jika hari ini adalah Hari Belajar Efektif (HBE)
-                if (kal.code !== 'HBE') return;
+                // Hanya bunyikan pengingat jika hari ini adalah HBE atau KPP (bukan hari libur)
+                if (kal.code !== 'HBE' && kal.code !== 'KPP') return;
 
                 const hariIndo = now.toLocaleDateString('id-ID', { weekday: 'long' }).toLowerCase();
                 const reminderMins = parseInt((state.settings && state.settings.reminderMinutes) || 10, 10);
@@ -1612,9 +1682,8 @@
             const jp = parseInt(document.getElementById('jadwal-jp').value, 10) || 2;
             const mulai = document.getElementById('jadwal-mulai').value;
             const selesai = document.getElementById('jadwal-selesai').value;
-            const slideUrl = (document.getElementById('jadwal-slide')?.value || '').trim();
             if (!Array.isArray(state.schedules)) state.schedules = [];
-            state.schedules.push({ id: 'j_' + Date.now(), hari, kelas, mapel, jp, mulai, selesai, slideUrl });
+            state.schedules.push({ id: 'j_' + Date.now(), hari, kelas, mapel, jp, mulai, selesai });
             persist();
             e.target.reset();
             renderJadwal();
@@ -1673,7 +1742,7 @@
             const ewsItems = [];
             classes.forEach(k => {
                 const list = (state.students && state.students[k.name]) || [];
-                const mapels = k.name === '7A' ? ['IPS'] : ['Sejarah', 'Sosiologi'];
+                const mapels = getMapelsForKelas(k.name);
                 list.forEach(s => {
                     let alpa = 0;
                     Object.entries(state.attendance || {}).forEach(([key, day]) => {
@@ -1704,9 +1773,10 @@
                 const statusBanner = document.getElementById('dash-cal-status-banner');
                 if (statusBanner) {
                     statusBanner.classList.remove('hidden');
-                    if (kalToday.code === 'HBE') {
+                    if (kalToday.code === 'HBE' || kalToday.code === 'KPP') {
+                        const isKpp = kalToday.code === 'KPP';
                         statusBanner.className = 'rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 border-emerald-200 text-emerald-800';
-                        statusBanner.innerHTML = `<div class="flex items-center gap-2.5"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i><div><p class="text-xs font-bold">Hari Belajar Efektif (HBE)</p><p class="text-[11px] opacity-80">Pengingat jadwal otomatis aktif sesuai waktu mengajar.</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white self-start sm:self-auto">Aktif</span>`;
+                        statusBanner.innerHTML = `<div class="flex items-center gap-2.5"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i><div><p class="text-xs font-bold">${isKpp ? 'Kegiatan Permulaan Puasa (KPP) — Pembelajaran Aktif' : 'Hari Belajar Efektif (HBE)'}</p><p class="text-[11px] opacity-80">Pengingat jadwal otomatis aktif sesuai waktu mengajar.</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isKpp ? 'bg-amber-500' : 'bg-emerald-600'} text-white self-start sm:self-auto">${kalToday.code}</span>`;
                     } else {
                         statusBanner.className = 'rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50 border-amber-200 text-amber-900';
                         statusBanner.innerHTML = `<div class="flex items-center gap-2.5"><i data-lucide="calendar-off" class="w-5 h-5 text-amber-600"></i><div><p class="text-xs font-bold">Tidak Ada Kegiatan Belajar Mengajar</p><p class="text-[11px] opacity-80">${kalToday.label}${kalToday.reason ? ' — ' + kalToday.reason : ''}</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-600 text-white self-start sm:self-auto">${kalToday.code}</span>`;
@@ -1716,11 +1786,12 @@
                 const todayName = new Date().toLocaleDateString('id-ID', { weekday: 'long' }).toLowerCase();
                 const todaysScheds = scheds.filter(j => (j.hari || '').toLowerCase() === todayName);
                 const schedTitle = document.getElementById('dash-sched-title');
+                const isEfektif = kalToday.code === 'HBE' || kalToday.code === 'KPP';
                 if (schedTitle) {
-                    schedTitle.textContent = kalToday.code === 'HBE' ? 'Jadwal Mengajar Hari Ini' : 'Jadwal Hari Ini (Non-HBE / Libur)';
+                    schedTitle.textContent = isEfektif ? 'Jadwal Mengajar Hari Ini' : 'Jadwal Hari Ini (Non-HBE / Libur)';
                 }
 
-                if (kalToday.code !== 'HBE') {
+                if (!isEfektif) {
                     schedList.innerHTML = `<div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-center space-y-1"><p class="text-xs font-bold text-amber-800">${kalToday.label}</p><p class="text-[11px] text-amber-700">Absensi dan pengingat kelas dinonaktifkan otomatis hari ini.</p></div>`;
                 } else {
                     schedList.innerHTML = todaysScheds.length ? todaysScheds.map(j => {
@@ -1765,9 +1836,9 @@
             const kal = getKalStatus(tgl);
             const warnEl = document.getElementById('absensi-cal-warning');
             if (warnEl) {
-                if (kal.code !== 'HBE') {
+                if (kal.code !== 'HBE' && kal.code !== 'KPP') {
                     warnEl.className = 'rounded-2xl p-4 bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5';
-                    warnEl.innerHTML = `<i data-lucide="calendar-off" class="w-4 h-4 text-amber-600 flex-shrink-0"></i><div><strong>Peringatan Kalender:</strong> Tanggal <strong>${tgl}</strong> adalah <strong>${kal.label}</strong>${kal.reason ? ' (' + kal.reason + ')' : ''}. Absensi idealnya hanya diisi pada Hari Belajar Efektif (HBE).</div>`;
+                    warnEl.innerHTML = `<i data-lucide="calendar-off" class="w-4 h-4 text-amber-600 flex-shrink-0"></i><div><strong>Peringatan Kalender:</strong> Tanggal <strong>${tgl}</strong> adalah <strong>${kal.label}</strong>${kal.reason ? ' (' + kal.reason + ')' : ''}. Absensi idealnya hanya diisi pada Hari Belajar Efektif (HBE) atau KPP.</div>`;
                 } else {
                     warnEl.className = 'hidden';
                     warnEl.innerHTML = '';
@@ -2054,19 +2125,25 @@
         }
 
         // --- NILAI MURID ---
+        function getMapelsForKelas(kelas) {
+            const k = String(kelas || '').toUpperCase();
+            if (k.startsWith('VII') || k.startsWith('7')) return ['IPS'];
+            if (k.startsWith('X')) return ['Sejarah', 'Sosiologi'];
+            return ['IPS'];
+        }
         function syncNilaiMapelOptions() {
-            const kelas = document.getElementById('nilai-kelas')?.value || '7A';
+            const kelas = document.getElementById('nilai-kelas')?.value || 'VII-A';
             const sel = document.getElementById('nilai-mapel');
             if (!sel) return;
-            const mapels = kelas === '7A' ? ['IPS'] : ['Sejarah', 'Sosiologi'];
+            const mapels = getMapelsForKelas(kelas);
             const prev = sel.value;
             sel.innerHTML = mapels.map(m => `<option value="${m}">${m}</option>`).join('');
             if (mapels.includes(prev)) sel.value = prev;
         }
         function renderNilaiTable() {
-            const kelas = document.getElementById('nilai-kelas')?.value || '7A';
+            const kelas = document.getElementById('nilai-kelas')?.value || 'VII-A';
             syncNilaiMapelOptions();
-            const mapel = document.getElementById('nilai-mapel')?.value || (kelas === '7A' ? 'IPS' : 'Sejarah');
+            const mapel = document.getElementById('nilai-mapel')?.value || getMapelsForKelas(kelas)[0];
             const kktp = (state.settings && state.settings.kktp && state.settings.kktp[mapel]) || 75;
             const bobot = (state.settings && state.settings.bobot) || { tp: 70, sas: 30, kehadiran: 0 };
 
@@ -2241,13 +2318,56 @@
                 : `<p class="text-xs text-slate-400">Tidak ada jadwal mengajar rutin pada hari ${hariIndo}.</p>`;
 
             if (content) {
-                if (st.code !== 'HBE') {
+                if (st.code !== 'HBE' && st.code !== 'KPP') {
                     const reasonText = st.reason ? `<br><span class="opacity-80">Keterangan: ${st.reason}</span>` : '';
                     content.innerHTML = `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>Tidak ada pembelajaran</strong> pada tanggal ini (${st.label}).${reasonText}</div>`;
                 } else {
-                    content.innerHTML = jadwalHtml;
+                    const savedMedia = (state.dateMedia && state.dateMedia[iso]) || '';
+                    const isAdmin = canEdit();
+                    const mediaOpenBtn = savedMedia
+                        ? `<a href="${savedMedia}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Buka Slide / Media</a>`
+                        : `<span class="text-[11px] text-slate-400">Belum ada link slide / media untuk tanggal ini.</span>`;
+                    const mediaForm = isAdmin
+                        ? `<form onsubmit="saveDateMedia(event, '${iso}')" class="flex flex-col sm:flex-row gap-2 mt-2">
+                                <input type="url" id="kal-media-url" value="${String(savedMedia).replace(/"/g, '&quot;')}" placeholder="Tempel link slide presentasi / media (https://...)" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
+                                <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap">Simpan Link</button>
+                                ${savedMedia ? `<button type="button" onclick="deleteDateMedia('${iso}')" class="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Hapus</button>` : ''}
+                           </form>`
+                        : '';
+                    const mediaBox = `<div class="mt-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold text-indigo-900">Slide Presentasi / Media Pembelajaran</p>
+                            ${mediaOpenBtn}
+                        </div>
+                        ${mediaForm}
+                    </div>`;
+                    content.innerHTML = jadwalHtml + mediaBox;
                 }
             }
+        }
+
+        function saveDateMedia(e, iso) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const url = (document.getElementById('kal-media-url')?.value || '').trim();
+            if (!state.dateMedia) state.dateMedia = {};
+            if (url) {
+                state.dateMedia[iso] = url;
+                toast('Link slide / media berhasil disimpan!', 'emerald');
+            } else {
+                delete state.dateMedia[iso];
+                toast('Link slide / media dikosongkan.', 'blue');
+            }
+            persist();
+            selectKalDate(iso);
+        }
+
+        function deleteDateMedia(iso) {
+            if (!requireEdit()) return;
+            if (state.dateMedia) delete state.dateMedia[iso];
+            persist();
+            selectKalDate(iso);
+            toast('Link slide / media dihapus.', 'blue');
         }
 
         // --- PENGATURAN LAINNYA ---
@@ -2284,97 +2404,52 @@
             e.preventDefault();
             if (!requireEdit()) return;
             const name = document.getElementById('new-mapel-name').value.trim();
+            const label = (document.getElementById('new-mapel-label')?.value || '').trim();
+            const jp = parseInt(document.getElementById('new-mapel-jp')?.value, 10) || 2;
             if (!name) return;
             if (!state.settings.kktp) state.settings.kktp = {};
-            state.settings.kktp[name] = 75;
+            if (state.settings.kktp[name] === undefined) state.settings.kktp[name] = 75;
+            if (!state.mapelMeta) state.mapelMeta = {};
+            state.mapelMeta[name] = { label, jp };
             persist();
             e.target.reset();
             renderKKTPSettings();
+            renderMapelList();
             toast(`Mapel ${name} ditambahkan!`, 'emerald');
         }
-        function saveKelasForm(e) {
-            e.preventDefault();
-            if (!requireEdit()) return;
-            const name = document.getElementById('new-kelas-name').value.trim();
-            const desc = document.getElementById('new-kelas-desc').value.trim();
-            if (!name) return;
-            if (!Array.isArray(state.classes)) state.classes = getKelasList();
-            if (!state.classes.some(k => k.name === name)) {
-                state.classes.push({ name, desc });
-                if (!state.students[name]) state.students[name] = [];
-            }
-            persist();
-            e.target.reset();
-            syncAllKelasDropdowns();
-            toast(`Kelas ${name} disimpan!`, 'emerald');
-        }
-        function addCalendarAdjustment(e) {
-            e.preventDefault();
-            if (!requireEdit()) return;
-            const date = document.getElementById('adj-date').value;
-            const type = document.getElementById('adj-type').value;
-            const reason = document.getElementById('adj-reason').value.trim();
-            if (!date) return;
-            if (!state.skippedDates) state.skippedDates = {};
-            state.skippedDates[date] = { type, reason };
-            persist();
-            e.target.reset();
-            renderKalender();
-            toast('Penyesuaian kalender disimpan!', 'emerald');
-        }
-        function addAccount(e) {
-            e.preventDefault();
-            if (!requireEdit()) return;
-            const nama = document.getElementById('new-acc-name').value.trim();
-            const username = document.getElementById('new-acc-user').value.trim();
-            const password = document.getElementById('new-acc-pass').value.trim();
-            const role = document.getElementById('new-acc-role').value;
-            if (!nama || !username || !password) return;
-            if (!Array.isArray(state.users)) state.users = [];
-            if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-                toast('Username sudah digunakan, pilih username lain.', 'amber');
-                return;
-            }
-            state.users.push({ id: 'u_' + Date.now(), nama, username, password, role });
-            persist();
-            e.target.reset();
-            renderAccountsList();
-            toast('Akun baru berhasil ditambahkan!', 'emerald');
-        }
 
-        function renderAccountsList() {
-            const container = document.getElementById('set-accounts-list');
+        function renderMapelList() {
+            const container = document.getElementById('set-mapel-list');
             if (!container) return;
-            const users = Array.isArray(state.users) ? state.users : [];
-            if (users.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-4">Belum ada akun terdaftar.</p>`;
+            const kktpObj = (state.settings && state.settings.kktp) || { IPS: 76, Sejarah: 82, Sosiologi: 82 };
+            const defaultMeta = {
+                IPS: { label: 'VII-A, VII-B', jp: 3 },
+                Sejarah: { label: 'X-A, X-B', jp: 2 },
+                Sosiologi: { label: 'X-A, X-B', jp: 2 }
+            };
+            const entries = Object.keys(kktpObj);
+            if (entries.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-4">Belum ada mata pelajaran aktif.</p>`;
                 return;
             }
-            const roleBadge = {
-                admin: { label: 'Bisa Edit (Admin)', cls: 'bg-emerald-100 text-emerald-700' },
-                viewer: { label: 'Hanya Lihat', cls: 'bg-amber-100 text-amber-800' },
-                murid: { label: 'Murid (Progres)', cls: 'bg-blue-100 text-blue-700' }
-            };
-            container.innerHTML = users.map(u => {
-                const rb = roleBadge[u.role] || { label: u.role, cls: 'bg-slate-100 text-slate-700' };
-                const isSelf = currentUser && currentUser.id === u.id;
+            container.innerHTML = entries.map(name => {
+                const c = mapelColors[name] || { bg: 'bg-slate-50', text: 'text-slate-800', badge: 'bg-slate-200 text-slate-700' };
+                const meta = (state.mapelMeta && state.mapelMeta[name]) || defaultMeta[name] || { label: '-', jp: 2 };
+                const kktp = kktpObj[name] ?? 75;
                 return `
                     <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between gap-2.5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <h5 class="text-xs font-bold text-slate-900 truncate">${u.nama}</h5>
-                                    ${isSelf ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">Aktif</span>' : ''}
-                                </div>
-                                <p class="text-[11px] text-slate-500 mt-0.5">User: <span class="font-mono font-semibold text-slate-700">${u.username}</span> • Pass: <span class="font-mono font-semibold text-slate-700">${u.password}</span></p>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${name}</span>
+                                <p class="text-[11px] text-slate-500 mt-1.5">Kelas: <strong class="text-slate-700">${meta.label || '-'}</strong> • ${meta.jp || 2} JP</p>
+                                <p class="text-[11px] text-slate-500">KKTP: <strong class="text-emerald-700">${kktp}</strong></p>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${rb.cls}">${rb.label}</span>
                         </div>
                         <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-100">
-                            <button type="button" onclick="editAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center gap-1">
+                            <button type="button" onclick="editMapelPrompt('${name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center gap-1">
                                 <i data-lucide="edit-2" class="w-3 h-3"></i> Ubah
                             </button>
-                            <button type="button" onclick="deleteAccount('${u.id}')" ${isSelf ? 'disabled title="Tidak bisa menghapus akun yang sedang dipakai"' : ''} class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <button type="button" onclick="deleteMapel('${name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold flex items-center gap-1">
                                 <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
                             </button>
                         </div>
@@ -2384,36 +2459,33 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
-        function editAccount(id) {
+        function editMapelPrompt(name) {
             if (!requireEdit()) return;
-            const u = (state.users || []).find(x => x.id === id);
-            if (!u) return;
+            const kktpObj = (state.settings && state.settings.kktp) || {};
+            const defaultMeta = {
+                IPS: { label: 'VII-A, VII-B', jp: 3 },
+                Sejarah: { label: 'X-A, X-B', jp: 2 },
+                Sosiologi: { label: 'X-A, X-B', jp: 2 }
+            };
+            const meta = (state.mapelMeta && state.mapelMeta[name]) || defaultMeta[name] || { label: '', jp: 2 };
             const overlay = document.getElementById('modal-overlay');
             if (!overlay) return;
-            document.getElementById('modal-title').textContent = 'Ubah Akun Login';
+            document.getElementById('modal-title').textContent = `Ubah Mapel: ${name}`;
             document.getElementById('modal-content').innerHTML = `
                 <div class="space-y-3 text-left">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-                        <input type="text" id="edit-acc-name" value="${String(u.nama || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Kelas</label>
+                        <input type="text" id="edit-mapel-label" value="${String(meta.label || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-                            <input type="text" id="edit-acc-user" value="${String(u.username || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah JP</label>
+                            <input type="number" id="edit-mapel-jp" min="1" max="10" value="${meta.jp || 2}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-                            <input type="text" id="edit-acc-pass" value="${String(u.password || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">KKTP</label>
+                            <input type="number" id="edit-mapel-kktp" min="0" max="100" value="${kktpObj[name] ?? 75}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
                         </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Hak Akses</label>
-                        <select id="edit-acc-role" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Bisa Edit (Admin)</option>
-                            <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>Hanya Lihat</option>
-                            <option value="murid" ${u.role === 'murid' ? 'selected' : ''}>Murid (Progres)</option>
-                        </select>
                     </div>
                 </div>
             `;
@@ -2425,43 +2497,121 @@
             cancelBtn.onclick = closeModal;
             const saveBtn = document.createElement('button');
             saveBtn.className = 'px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold';
-            saveBtn.textContent = 'Simpan Perubahan';
+            saveBtn.textContent = 'Simpan';
             saveBtn.onclick = () => {
-                const nama = document.getElementById('edit-acc-name').value.trim();
-                const username = document.getElementById('edit-acc-user').value.trim();
-                const password = document.getElementById('edit-acc-pass').value.trim();
-                const role = document.getElementById('edit-acc-role').value;
-                if (!nama || !username || !password) {
-                    toast('Nama, username, dan password tidak boleh kosong.', 'amber');
-                    return;
-                }
-                u.nama = nama;
-                u.username = username;
-                u.password = password;
-                u.role = role;
+                if (!state.mapelMeta) state.mapelMeta = {};
+                state.mapelMeta[name] = {
+                    label: document.getElementById('edit-mapel-label').value.trim(),
+                    jp: parseInt(document.getElementById('edit-mapel-jp').value, 10) || 2
+                };
+                if (!state.settings.kktp) state.settings.kktp = {};
+                state.settings.kktp[name] = parseFloat(document.getElementById('edit-mapel-kktp').value) || 75;
                 persist();
                 closeModal();
-                renderAccountsList();
-                toast('Data akun berhasil diperbarui!', 'emerald');
+                renderKKTPSettings();
+                renderMapelList();
+                toast(`Mapel ${name} diperbarui!`, 'emerald');
             };
             actions.append(cancelBtn, saveBtn);
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
         }
 
-        function deleteAccount(id) {
+        function deleteMapel(name) {
             if (!requireEdit()) return;
-            if (currentUser && currentUser.id === id) {
-                toast('Tidak dapat menghapus akun yang sedang aktif digunakan.', 'amber');
+            showConfirm('Hapus Mata Pelajaran?', `Hapus <strong>${name}</strong> dari daftar mata pelajaran aktif?`, () => {
+                if (state.settings && state.settings.kktp) delete state.settings.kktp[name];
+                if (state.mapelMeta) delete state.mapelMeta[name];
+                persist();
+                renderKKTPSettings();
+                renderMapelList();
+                toast(`Mapel ${name} dihapus.`, 'blue');
+            }, 'Ya, Hapus');
+        }
+
+        function saveKelasForm(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const oldName = (document.getElementById('edit-kelas-old')?.value || '').trim();
+            const name = document.getElementById('new-kelas-name').value.trim();
+            const desc = document.getElementById('new-kelas-desc').value.trim();
+            if (!name) return;
+            if (!Array.isArray(state.classes)) state.classes = getKelasList();
+
+            if (oldName) {
+                const idx = state.classes.findIndex(k => k.name === oldName);
+                if (idx >= 0) state.classes[idx] = { name, desc };
+                if (oldName !== name && state.students && state.students[oldName]) {
+                    state.students[name] = state.students[oldName].map(s => ({ ...s, kelas: name }));
+                    delete state.students[oldName];
+                }
+                document.getElementById('edit-kelas-old').value = '';
+                const btn = document.getElementById('btn-save-kelas');
+                if (btn) btn.innerHTML = `<i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah`;
+            } else {
+                if (!state.classes.some(k => k.name === name)) {
+                    state.classes.push({ name, desc });
+                    if (!state.students[name]) state.students[name] = [];
+                }
+            }
+            persist();
+            e.target.reset();
+            syncAllKelasDropdowns();
+            renderKelasList();
+            toast(`Kelas ${name} disimpan!`, 'emerald');
+        }
+
+        function renderKelasList() {
+            const container = document.getElementById('set-kelas-list');
+            if (!container) return;
+            const list = getKelasList();
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-4">Belum ada kelas aktif.</p>`;
                 return;
             }
-            const u = (state.users || []).find(x => x.id === id);
-            if (!u) return;
-            showConfirm('Hapus Akun?', `Hapus akses login untuk <strong>${u.nama}</strong> (${u.username})?`, () => {
-                state.users = (state.users || []).filter(x => x.id !== id);
+            container.innerHTML = list.map(k => {
+                const count = ((state.students && state.students[k.name]) || []).length;
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between gap-2.5">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-extrabold text-slate-900">Kelas ${k.name}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${count} Murid</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">${k.desc || 'Kelas aktif'}</p>
+                        </div>
+                        <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-100">
+                            <button type="button" onclick="editKelas('${k.name.replace(/'/g, "\\'")}', '${String(k.desc || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center gap-1">
+                                <i data-lucide="edit-2" class="w-3 h-3"></i> Ubah
+                            </button>
+                            <button type="button" onclick="deleteKelas('${k.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function editKelas(name, desc) {
+            if (!requireEdit()) return;
+            document.getElementById('edit-kelas-old').value = name;
+            document.getElementById('new-kelas-name').value = name;
+            document.getElementById('new-kelas-desc').value = desc || '';
+            const btn = document.getElementById('btn-save-kelas');
+            if (btn) btn.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i> Update`;
+            document.getElementById('new-kelas-name')?.focus();
+        }
+
+        function deleteKelas(name) {
+            if (!requireEdit()) return;
+            showConfirm('Hapus Kelas?', `Hapus <strong>Kelas ${name}</strong> dari daftar kelas aktif?`, () => {
+                state.classes = getKelasList().filter(k => k.name !== name);
                 persist();
-                renderAccountsList();
-                toast('Akun berhasil dihapus.', 'blue');
+                syncAllKelasDropdowns();
+                renderKelasList();
+                toast(`Kelas ${name} dihapus.`, 'blue');
             }, 'Ya, Hapus');
         }
         function confirmResetData() {
@@ -2577,6 +2727,119 @@
                 'Hai {nama}, setiap langkah kecilmu hari ini membawa hasil besar di masa depan!',
                 'Selamat datang {nama}! Jangan ragu bertanya kepada guru jika ada materi yang belum dipahami.'
             ];
+        }
+
+        function renderWelcomeMessages() {
+            const container = document.getElementById('set-welcome-list');
+            if (!container) return;
+            const msgs = getWelcomeMessages();
+            container.innerHTML = msgs.map((msg, idx) => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                    <p class="text-xs text-slate-700">${msg}</p>
+                    <button type="button" onclick="deleteWelcomeMessage(${idx})" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function addWelcomeMessage(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const input = document.getElementById('new-welcome-msg');
+            const text = (input?.value || '').trim();
+            if (!text) return;
+            if (!Array.isArray(state.welcomeMessages) || state.welcomeMessages.length === 0) {
+                state.welcomeMessages = [...getWelcomeMessages()];
+            }
+            state.welcomeMessages.push(text);
+            persist();
+            if (input) input.value = '';
+            renderWelcomeMessages();
+            toast('Kata-kata sapaan berhasil ditambahkan!', 'emerald');
+        }
+
+        function deleteWelcomeMessage(idx) {
+            if (!requireEdit()) return;
+            if (!Array.isArray(state.welcomeMessages) || state.welcomeMessages.length === 0) {
+                state.welcomeMessages = [...getWelcomeMessages()];
+            }
+            state.welcomeMessages.splice(idx, 1);
+            persist();
+            renderWelcomeMessages();
+            toast('Kata-kata sapaan dihapus.', 'blue');
+        }
+
+        function renderAccountsList() {
+            const container = document.getElementById('set-accounts-list');
+            if (!container) return;
+            const users = state.users || [];
+            if (users.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-4">Belum ada akun aktif.</p>`;
+                return;
+            }
+            const roleMeta = {
+                admin: { label: 'Bisa Edit (Admin)', cls: 'bg-emerald-100 text-emerald-700' },
+                viewer: { label: 'Hanya Lihat', cls: 'bg-amber-100 text-amber-800' },
+                murid: { label: 'Murid (Progres)', cls: 'bg-blue-100 text-blue-700' }
+            };
+            container.innerHTML = users.map(u => {
+                const rm = roleMeta[u.role] || roleMeta.viewer;
+                const isSelf = currentUser && currentUser.id === u.id;
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="text-xs font-bold text-slate-800 truncate">${u.nama}</p>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${rm.cls}">${rm.label}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">Username: <strong class="text-slate-700">${u.username}</strong></p>
+                        </div>
+                        ${isSelf
+                            ? `<span class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold text-slate-500">Aktif</span>`
+                            : `<button type="button" onclick="deleteAccount('${u.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus Akun">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                               </button>`
+                        }
+                    </div>
+                `;
+            }).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function addAccount(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const nama = document.getElementById('new-acc-name').value.trim();
+            const username = document.getElementById('new-acc-user').value.trim();
+            const password = document.getElementById('new-acc-pass').value.trim();
+            const role = document.getElementById('new-acc-role').value;
+            if (!nama || !username || !password) return;
+            if (!Array.isArray(state.users)) state.users = [];
+            if (state.users.some(x => x.username.toLowerCase() === username.toLowerCase())) {
+                toast('Username sudah digunakan!', 'amber');
+                return;
+            }
+            state.users.push({ id: 'u_' + Date.now(), nama, username, password, role });
+            persist();
+            e.target.reset();
+            renderAccountsList();
+            toast(`Akun ${username} berhasil ditambahkan!`, 'emerald');
+        }
+
+        function deleteAccount(id) {
+            if (!requireEdit()) return;
+            if (currentUser && currentUser.id === id) {
+                toast('Tidak bisa menghapus akun yang sedang digunakan.', 'amber');
+                return;
+            }
+            showConfirm('Hapus Akun?', 'Hapus akun ini dari daftar hak akses login?', () => {
+                state.users = (state.users || []).filter(u => u.id !== id);
+                persist();
+                renderAccountsList();
+                toast('Akun berhasil dihapus.', 'blue');
+            }, 'Ya, Hapus');
         }
 
         function toast(message, color = 'blue') {
