@@ -14,9 +14,6 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js for Portal Murid Graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Firebase App & Firestore SDK (Compat) -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -666,6 +663,9 @@
                                 <p class="text-xs text-emerald-50/90 mt-1 max-w-lg">Pantau capaian nilai, perkembangan per TP, rekap kehadiran, dan dapatkan saran belajar otomatis sesuai hasil belajarmu.</p>
                             </div>
                             <div class="relative flex flex-wrap items-center gap-2.5">
+                                <button type="button" onclick="switchTab('kalender')" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap">
+                                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Kalender Akademik
+                                </button>
                                 <select id="portal-kelas" onchange="syncPortalMuridList(); renderPortalMurid()" class="px-3.5 py-2.5 rounded-xl bg-white text-slate-800 text-xs font-bold shadow-sm focus:outline-none">
                                     <option value="7A">Kelas 7A</option>
                                     <option value="X-1">Kelas X-1</option>
@@ -951,32 +951,8 @@
     </nav>
 
     <script>
-        // --- INISIALISASI FIREBASE FIRESTORE ---
-        const firebaseConfig = {
-            apiKey: "AIzaSyB57AAp17KlvXj93ANTk8G17iJU2PnAkJs",
-            authDomain: "mr-wahyu.firebaseapp.com",
-            databaseURL: "https://mr-wahyu-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "mr-wahyu",
-            storageBucket: "mr-wahyu.firebasestorage.app",
-            messagingSenderId: "118748105193",
-            appId: "1:118748105193:web:a2f4bdaa00b89d3e6e2378",
-            measurementId: "G-M559DZMJSN"
-        };
-
-        let db = null;
-        let docRef = null;
-        let isApplyingRemote = false;
-        try {
-            if (typeof firebase !== 'undefined') {
-                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-                db = firebase.firestore();
-                docRef = db.collection('eduw_data').doc('snt15_main');
-            }
-        } catch (err) {
-            console.warn('Firebase gagal diinisialisasi:', err);
-        }
-
         const STORAGE_KEY = 'edumanage_wahyu_snt15_v1';
+        const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbwxSebvUoCuC4_0RqCY6VBk2mdRne6u4uQLoxNMbRISXEhtdKQ8Zhf2uT9nrDmOHnvx/exec';
         const todayISO = new Date().toISOString().split('T')[0];
 
         function createDefaultStudents(kelas, prefix, count) {
@@ -1093,31 +1069,6 @@
             if (savedSession) currentUser = JSON.parse(savedSession);
         } catch (err) {
             console.warn('Gagal memuat data lokal:', err);
-        }
-
-        // Sinkronisasi real-time dari Firebase Firestore
-        if (docRef) {
-            docRef.onSnapshot((doc) => {
-                if (doc.exists) {
-                    isApplyingRemote = true;
-                    state = doc.data();
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                    syncAllKelasDropdowns();
-                    refreshHeader();
-                    if (typeof renderDashboard === 'function') renderDashboard();
-                    if (typeof renderPortalMurid === 'function') renderPortalMurid();
-                    if (typeof renderMuridSection === 'function') renderMuridSection();
-                    if (typeof renderMateri === 'function') renderMateri();
-                    if (typeof renderJurnal === 'function') renderJurnal();
-                    if (typeof renderNilaiTable === 'function') renderNilaiTable();
-                    if (typeof renderJadwal === 'function') renderJadwal();
-                    isApplyingRemote = false;
-                } else {
-                    docRef.set(state).catch(err => console.warn('Gagal unggah data awal:', err));
-                }
-            }, (err) => {
-                console.warn('Firestore snapshot error:', err);
-            });
         }
 
         function canEdit() {
@@ -1237,11 +1188,50 @@
         function persist() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                if (docRef && !isApplyingRemote) {
-                    docRef.set(state).catch(err => console.warn('Gagal sinkron cloud:', err));
-                }
+                saveToSheets();
             } catch (err) {
                 console.warn('Gagal menyimpan data lokal:', err);
+            }
+        }
+
+        function saveToSheets() {
+            if (!SHEETS_API_URL) return;
+            try {
+                fetch(SHEETS_API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(state)
+                }).catch(err => console.warn('Gagal sinkron ke Google Sheets:', err));
+            } catch (err) {
+                console.warn('Error saveToSheets:', err);
+            }
+        }
+
+        async function loadFromSheets() {
+            if (!SHEETS_API_URL) return;
+            try {
+                const res = await fetch(SHEETS_API_URL, { method: 'GET', cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && typeof data === 'object' && data.settings && data.students) {
+                    state = data;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    syncAllKelasDropdowns();
+                    refreshHeader();
+                    if (typeof renderDashboard === 'function') renderDashboard();
+                    if (typeof renderPortalMurid === 'function') renderPortalMurid();
+                    if (typeof renderMuridSection === 'function') renderMuridSection();
+                    if (typeof renderMateri === 'function') renderMateri();
+                    if (typeof renderJurnal === 'function') renderJurnal();
+                    if (typeof renderNilaiTable === 'function') renderNilaiTable();
+                    if (typeof renderJadwal === 'function') renderJadwal();
+                    if (typeof renderKKTPSettings === 'function') renderKKTPSettings();
+                    if (typeof renderWelcomeMessages === 'function') renderWelcomeMessages();
+                    toast('Data terbaru dimuat dari Google Spreadsheet.', 'emerald');
+                }
+            } catch (err) {
+                console.warn('Gagal memuat dari Google Sheets:', err);
             }
         }
 
@@ -1320,14 +1310,15 @@
 
             const sidebar = document.querySelector('aside');
             const mobileNav = document.querySelector('nav.lg\\:hidden');
-            if (sidebar) sidebar.classList.toggle('lg:flex', !isMurid);
-            if (mobileNav) mobileNav.classList.toggle('hidden', isMurid);
+            if (sidebar) sidebar.classList.toggle('lg:flex', true);
+            if (mobileNav) mobileNav.classList.toggle('hidden', false);
 
+            const allowedMuridTabs = ['portal-murid', 'kalender'];
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.toggle('hidden', isMurid && btn.dataset.nav !== 'portal-murid');
+                btn.classList.toggle('hidden', isMurid && !allowedMuridTabs.includes(btn.dataset.nav));
             });
             document.querySelectorAll('.mnav-btn').forEach(btn => {
-                btn.classList.toggle('hidden', isMurid && btn.dataset.mnav !== 'portal-murid');
+                btn.classList.toggle('hidden', isMurid && !allowedMuridTabs.includes(btn.dataset.mnav));
             });
 
             const kelasSel = document.getElementById('portal-kelas');
@@ -1354,7 +1345,9 @@
 
         function switchTab(tabId) {
             if (currentUser && currentUser.role === 'murid') {
-                tabId = 'portal-murid';
+                if (tabId !== 'portal-murid' && tabId !== 'kalender') {
+                    tabId = 'portal-murid';
+                }
             }
             const titles = {
                 dashboard: 'Dashboard',
@@ -2492,7 +2485,7 @@
         }
         function confirmResetData() {
             if (!requireEdit()) return;
-            showConfirm('Reset Semua Data?', 'Semua perubahan lokal dan cloud akan dikembalikan ke data awal.', () => {
+            showConfirm('Reset Semua Data?', 'Semua perubahan lokal akan dikembalikan ke data awal.', () => {
                 state = getDefaultState();
                 persist();
                 syncAllKelasDropdowns();
@@ -2515,6 +2508,7 @@
                 refreshHeader();
                 switchTab('dashboard');
             }
+            loadFromSheets();
         });
     </script>
 </body>
