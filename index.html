@@ -14,6 +14,9 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js for Portal Murid Graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Firebase App & Firestore SDK (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -295,8 +298,6 @@
                             </div>
                         </div>
                     </section>
-
-                    <!-- ==================== 2. JADWAL & NOTIFIKASI (dipindah ke Pengaturan) ==================== -->
 
                     <!-- ==================== 2.5 KALENDER AKADEMIK ==================== -->
                     <section id="tab-kalender" class="tab-content hidden fade-in space-y-6">
@@ -605,7 +606,6 @@
                         </div>
                     </section>
 
-                    <!-- ==================== 2.5 KALENDER AKADEMIK ==================== -->
                     <!-- ==================== 6. NILAI & PERINGATAN DINI ==================== -->
                     <section id="tab-nilai" class="tab-content hidden fade-in space-y-5">
                         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -695,7 +695,7 @@
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <!-- Jadwal Mengajar & Notifikasi (Dipindahkan ke Pengaturan) -->
+                            <!-- Jadwal Mengajar & Notifikasi -->
                             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4 lg:col-span-2">
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div>
@@ -756,7 +756,7 @@
                                 <button onclick="saveKKTP()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Simpan KKTP</button>
                             </div>
 
-                            <!-- Kelola Mata Pelajaran (Fleksibel) -->
+                            <!-- Kelola Mata Pelajaran -->
                             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4 lg:col-span-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div>
@@ -773,7 +773,7 @@
                                 <div id="set-mapel-list" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
                             </div>
 
-                            <!-- Kelola Kelas (Tambah / Edit / Hapus) -->
+                            <!-- Kelola Kelas -->
                             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4 lg:col-span-2">
                                 <div>
                                     <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="school" class="w-5 h-5 text-emerald-600"></i> Kelola Kelas (Tambah / Ubah / Hapus)</h3>
@@ -889,7 +889,7 @@
                                 <div id="set-welcome-list" class="space-y-2"></div>
                             </div>
 
-                            <!-- Penyesuaian Kalender (Kegiatan Sekolah / Guru Sakit / Izin) -->
+                            <!-- Penyesuaian Kalender -->
                             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4 lg:col-span-2">
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div>
@@ -951,6 +951,31 @@
     </nav>
 
     <script>
+        // --- INISIALISASI FIREBASE FIRESTORE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyB57AAp17KlvXj93ANTk8G17iJU2PnAkJs",
+            authDomain: "mr-wahyu.firebaseapp.com",
+            databaseURL: "https://mr-wahyu-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "mr-wahyu",
+            storageBucket: "mr-wahyu.firebasestorage.app",
+            messagingSenderId: "118748105193",
+            appId: "1:118748105193:web:a2f4bdaa00b89d3e6e2378",
+            measurementId: "G-M559DZMJSN"
+        };
+
+        let db = null;
+        let docRef = null;
+        let isApplyingRemote = false;
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                docRef = db.collection('eduw_data').doc('snt15_main');
+            }
+        } catch (err) {
+            console.warn('Firebase gagal diinisialisasi:', err);
+        }
+
         const STORAGE_KEY = 'edumanage_wahyu_snt15_v1';
         const todayISO = new Date().toISOString().split('T')[0];
 
@@ -1016,18 +1041,15 @@
                 ],
                 students,
                 syllabus: [
-                    // IPS Kelas 7 (Referensi: 1. IPS_BS_KLS_VII_Rev.pdf)
                     { id: 'm1', mapel: 'IPS', bab: 'Tema 3: Potensi Ekonomi Lingkungan', tp: 'TP: Menganalisis potensi sumber daya alam & aktivitas ekonomi', sub: 'Perubahan Potensi Sumber Daya Alam', jp: 3, done: false },
                     { id: 'm2', mapel: 'IPS', bab: 'Tema 3: Potensi Ekonomi Lingkungan', tp: 'TP: Menjelaskan kegiatan ekonomi & peran pelaku ekonomi', sub: 'Aktivitas Kegiatan Ekonomi', jp: 3, done: false },
                     { id: 'm3', mapel: 'IPS', bab: 'Tema 4: Pemberdayaan Masyarakat', tp: 'TP: Menghargai keragaman sosial budaya masyarakat Indonesia', sub: 'Keragaman Sosial Budaya', jp: 3, done: false },
                     { id: 'm4', mapel: 'IPS', bab: 'Tema 4: Pemberdayaan Masyarakat', tp: 'TP: Menerapkan literasi finansial & peran lembaga keuangan', sub: 'Lembaga Keuangan & Pemberdayaan Ekonomi', jp: 3, done: false },
-                    // Sejarah Kelas X (Referensi: Peta_Pembelajaran_SNT_Semester_2_-_Sejarah_Kelas_X_FINAL 2.docx)
                     { id: 'm5', mapel: 'Sejarah', bab: 'Topik: Periode Hindu-Buddha di Nusantara (16 JP)', tp: 'TP 1: Menjelaskan proses masuk dan berkembangnya pengaruh Hindu-Buddha di Nusantara', sub: 'Proses Masuk & Berkembangnya Pengaruh Hindu-Buddha', jp: 4, done: false },
                     { id: 'm6', mapel: 'Sejarah', bab: 'Topik: Periode Hindu-Buddha di Nusantara (16 JP)', tp: 'TP 2: Menerapkan konsep dasar ilmu sejarah (kronologi, sebab-akibat, perubahan-keberlanjutan)', sub: 'Konsep Dasar Sejarah pada Kerajaan Hindu-Buddha', jp: 4, done: false },
                     { id: 'm7', mapel: 'Sejarah', bab: 'Topik: Periode Hindu-Buddha di Nusantara (16 JP)', tp: 'TP 3: Menganalisis corak kerajaan Hindu-Buddha di Nusantara', sub: 'Corak Kerajaan Hindu-Buddha di Nusantara', jp: 4, done: false },
                     { id: 'm8', mapel: 'Sejarah', bab: 'Topik: Periode Hindu-Buddha di Nusantara (16 JP)', tp: 'TP 4: Menghubungkan warisan Hindu-Buddha dengan kehidupan masa kini', sub: 'Warisan Hindu-Buddha di Kehidupan Masa Kini', jp: 2, done: false },
                     { id: 'm9', mapel: 'Sejarah', bab: 'Topik: Periode Hindu-Buddha di Nusantara (16 JP)', tp: 'TP 5: Merefleksikan nilai dan pelajaran periode Hindu-Buddha untuk masa kini & depan', sub: 'Refleksi Nilai & Pelajaran Periode Hindu-Buddha', jp: 2, done: false },
-                    // Sosiologi Kelas X (Referensi: IPS_BS_KLS_X_Rev_copy.pdf Bab IV)
                     { id: 'm10', mapel: 'Sosiologi', bab: 'Bab IV: Keragaman Sosial, Budaya & Ekonomi', tp: 'TP: Menganalisis struktur sosial & lapisan sosial dalam masyarakat', sub: 'Struktur Sosial dalam Masyarakat', jp: 2, done: false },
                     { id: 'm11', mapel: 'Sosiologi', bab: 'Bab IV: Keragaman Sosial, Budaya & Ekonomi', tp: 'TP: Mengidentifikasi ragam gejala sosial & interaksi sosial', sub: 'Ragam Gejala Sosial dalam Masyarakat', jp: 2, done: false },
                     { id: 'm12', mapel: 'Sosiologi', bab: 'Bab IV: Keragaman Sosial, Budaya & Ekonomi', tp: 'TP: Menganalisis diferensiasi sosial budaya masyarakat Indonesia', sub: 'Diferensiasi Sosial Budaya', jp: 2, done: false }
@@ -1073,6 +1095,31 @@
             console.warn('Gagal memuat data lokal:', err);
         }
 
+        // Sinkronisasi real-time dari Firebase Firestore
+        if (docRef) {
+            docRef.onSnapshot((doc) => {
+                if (doc.exists) {
+                    isApplyingRemote = true;
+                    state = doc.data();
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                    syncAllKelasDropdowns();
+                    refreshHeader();
+                    if (typeof renderDashboard === 'function') renderDashboard();
+                    if (typeof renderPortalMurid === 'function') renderPortalMurid();
+                    if (typeof renderMuridSection === 'function') renderMuridSection();
+                    if (typeof renderMateri === 'function') renderMateri();
+                    if (typeof renderJurnal === 'function') renderJurnal();
+                    if (typeof renderNilaiTable === 'function') renderNilaiTable();
+                    if (typeof renderJadwal === 'function') renderJadwal();
+                    isApplyingRemote = false;
+                } else {
+                    docRef.set(state).catch(err => console.warn('Gagal unggah data awal:', err));
+                }
+            }, (err) => {
+                console.warn('Firestore snapshot error:', err);
+            });
+        }
+
         function canEdit() {
             return currentUser && currentUser.role === 'admin';
         }
@@ -1091,10 +1138,8 @@
             const p = document.getElementById('login-password').value.trim();
             const errEl = document.getElementById('login-error');
 
-            // 1. Cek akun manual (Admin / Viewer / Murid umum)
             let found = (state.users || []).find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
 
-            // 2. Cek otomatis dari Data Murid (Nama sebagai Username, NIS/NISN sebagai Password)
             if (!found) {
                 for (const [kelas, list] of Object.entries(state.students || {})) {
                     const m = (list || []).find(s =>
@@ -1192,6 +1237,9 @@
         function persist() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                if (docRef && !isApplyingRemote) {
+                    docRef.set(state).catch(err => console.warn('Gagal sinkron cloud:', err));
+                }
             } catch (err) {
                 console.warn('Gagal menyimpan data lokal:', err);
             }
@@ -1270,13 +1318,11 @@
                 }
             }
 
-            // Sembunyikan seluruh sidebar desktop & navigasi bawah mobile saat murid login
             const sidebar = document.querySelector('aside');
             const mobileNav = document.querySelector('nav.lg\\:hidden');
             if (sidebar) sidebar.classList.toggle('lg:flex', !isMurid);
             if (mobileNav) mobileNav.classList.toggle('hidden', isMurid);
 
-            // Sembunyikan semua tombol navigasi selain Portal Murid jika login sebagai murid
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.classList.toggle('hidden', isMurid && btn.dataset.nav !== 'portal-murid');
             });
@@ -1284,7 +1330,6 @@
                 btn.classList.toggle('hidden', isMurid && btn.dataset.mnav !== 'portal-murid');
             });
 
-            // Kunci dropdown kelas & murid ke data sendiri jika login menggunakan Nama & NIS
             const kelasSel = document.getElementById('portal-kelas');
             const muridSel = document.getElementById('portal-murid-select');
             if (kelasSel && muridSel) {
@@ -1477,7 +1522,6 @@
                 return;
             }
 
-            // Hancurkan chart lama sebelum menggambar ulang
             portalCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
             portalCharts = [];
 
@@ -1527,7 +1571,6 @@
                 </div>`;
             }).join('');
 
-            // Hitung rekap kehadiran murid
             const attCount = { H: 0, S: 0, I: 0, A: 0, T: 0 };
             Object.entries(state.attendance || {}).forEach(([k, dayObj]) => {
                 if (k.startsWith(kelas + '_') && dayObj && dayObj[student.id]) {
@@ -1537,7 +1580,6 @@
             });
             const hasAtt = Object.values(attCount).some(v => v > 0);
 
-            // Buat saran & rekomendasi belajar otomatis
             const suggestions = [];
             mapels.forEach((mapel, idx) => {
                 const avg = barAvg[idx];
@@ -1814,7 +1856,6 @@
             const nextEl = document.getElementById('kpi-next-class');
             if (nextEl) nextEl.textContent = scheds.length ? `${scheds[0].hari}, ${scheds[0].mapel} (${scheds[0].kelas})` : 'Belum ada jadwal';
 
-            // EWS calculation
             const ewsItems = [];
             classes.forEach(k => {
                 const list = (state.students && state.students[k.name]) || [];
@@ -2451,7 +2492,7 @@
         }
         function confirmResetData() {
             if (!requireEdit()) return;
-            showConfirm('Reset Semua Data?', 'Semua perubahan lokal akan dikembalikan ke data awal.', () => {
+            showConfirm('Reset Semua Data?', 'Semua perubahan lokal dan cloud akan dikembalikan ke data awal.', () => {
                 state = getDefaultState();
                 persist();
                 syncAllKelasDropdowns();
