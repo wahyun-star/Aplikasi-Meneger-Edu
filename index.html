@@ -144,6 +144,9 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                    <button id="btn-cloud-refresh" onclick="loadFromSheets(true)" class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 transition-colors" title="Refresh / Sinkron Data dari Cloud">
+                        <i id="icon-cloud-refresh" data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </button>
                     <button onclick="testNotification()" class="p-2 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-colors relative" title="Tes Notifikasi Jadwal">
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
@@ -886,42 +889,52 @@
                             </div>
                         </div>
                     </section>
-
                 </div>
             </main>
         </div>
     </div>
 
-    <!-- Mobile Bottom Navigation -->
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex items-center justify-around py-1.5 px-1 z-30 shadow-lg">
-        <button onclick="switchTab('dashboard')" data-mnav="dashboard" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Beranda</span></button>
-        <button onclick="switchTab('kalender')" data-mnav="kalender" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="calendar-days" class="w-4 h-4"></i><span>Kalender</span></button>
-        <button onclick="switchTab('murid')" data-mnav="murid" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="users" class="w-4 h-4"></i><span>Absen</span></button>
-        <button onclick="switchTab('materi')" data-mnav="materi" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="book-open" class="w-4 h-4"></i><span>Materi</span></button>
-        <button onclick="switchTab('jurnal')" data-mnav="jurnal" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="notebook-pen" class="w-4 h-4"></i><span>Jurnal</span></button>
-        <button onclick="switchTab('nilai')" data-mnav="nilai" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>Nilai</span></button>
-        <button onclick="switchTab('portal-murid')" data-mnav="portal-murid" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="award" class="w-4 h-4"></i><span>Progres</span></button>
-        <button onclick="switchTab('pengaturan')" data-mnav="pengaturan" class="mnav-btn flex flex-col items-center gap-0.5 px-1.5 py-1 text-[10px]"><i data-lucide="settings" class="w-4 h-4"></i><span>Atur</span></button>
-    </nav>
-
     <script>
-        const STORAGE_KEY = 'edumanage_wahyu_snt15_v1';
-        const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbwxSebvUoCuC4_0RqCY6VBk2mdRne6u4uQLoxNMbRISXEhtdKQ8Zhf2uT9nrDmOHnvx/exec';
+        const STORAGE_KEY = 'edumanage_snt15_v1';
+        const SHEETS_API_URL = '';
         const todayISO = new Date().toISOString().split('T')[0];
 
-        function createDefaultStudents(kelas, prefix, count) {
-            const list = [];
-            for (let i = 1; i <= count; i++) {
-                const num = String(i).padStart(2, '0');
-                list.push({
-                    id: `${kelas}-${i}`,
-                    nis: `26${kelas.replace(/[^0-9]/g, '') || '10'}${num}`,
-                    nama: `Murid Anonim ${prefix}-${num}`,
-                    jk: i % 2 === 0 ? 'P' : 'L',
-                    kelas
-                });
+        function loadFromSheets(manual = false) {
+            if (typeof SHEETS_API_URL === 'undefined' || !SHEETS_API_URL) {
+                if (manual) toast('URL Google Spreadsheet belum diatur.', 'amber');
+                return;
             }
-            return list;
+            const icon = document.getElementById('icon-cloud-refresh');
+            if (icon) icon.classList.add('animate-spin');
+            if (manual) toast('Menyinkronkan data dari cloud...', 'blue');
+
+            fetch(SHEETS_API_URL)
+                .then(r => r.json())
+                .then(data => {
+                    if (data && typeof data === 'object' && Object.keys(data).length > 0 && data.settings) {
+                        state = data;
+                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                        syncAllKelasDropdowns();
+                        refreshHeader();
+                        if (typeof renderDashboard === 'function') renderDashboard();
+                        if (typeof renderMuridSection === 'function') renderMuridSection();
+                        if (typeof renderMateri === 'function') renderMateri();
+                        if (typeof renderJurnal === 'function') renderJurnal();
+                        if (typeof renderNilaiTable === 'function') renderNilaiTable();
+                        if (typeof renderPortalMurid === 'function') renderPortalMurid();
+                        if (typeof renderKalender === 'function') renderKalender();
+                        if (manual) toast('Data cloud berhasil diperbarui!', 'emerald');
+                    } else if (manual) {
+                        toast('Data cloud masih kosong.', 'amber');
+                    }
+                })
+                .catch(err => {
+                    console.warn('Gagal memuat dari Google Sheets:', err);
+                    if (manual) toast('Gagal menyinkronkan data dari cloud.', 'rose');
+                })
+                .finally(() => {
+                    if (icon) icon.classList.remove('animate-spin');
+                });
         }
 
         function getDefaultState() {
@@ -1886,7 +1899,11 @@
             const key = `${kelas}_${tgl}`;
             if (!state.attendance) state.attendance = {};
             if (!state.attendance[key]) state.attendance[key] = {};
-            state.attendance[key][studentId] = status;
+            if (state.attendance[key][studentId] === status) {
+                delete state.attendance[key][studentId];
+            } else {
+                state.attendance[key][studentId] = status;
+            }
             persist();
             renderAbsensiTable();
         }
@@ -2796,16 +2813,95 @@
                             </div>
                             <p class="text-[11px] text-slate-500 mt-1">Username: <strong class="text-slate-700">${u.username}</strong></p>
                         </div>
-                        ${isSelf
-                            ? `<span class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold text-slate-500">Aktif</span>`
-                            : `<button type="button" onclick="deleteAccount('${u.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus Akun">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                               </button>`
-                        }
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <button type="button" onclick="editAccountPrompt('${u.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center gap-1" title="Ubah Akun">
+                                <i data-lucide="edit-2" class="w-3 h-3"></i> Ubah
+                            </button>
+                            ${isSelf
+                                ? `<span class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold text-slate-500">Aktif</span>`
+                                : `<button type="button" onclick="deleteAccount('${u.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus Akun">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                   </button>`
+                            }
+                        </div>
                     </div>
                 `;
             }).join('');
             if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function editAccountPrompt(id) {
+            if (!requireEdit()) return;
+            const acc = (state.users || []).find(u => u.id === id);
+            if (!acc) return;
+            const overlay = document.getElementById('modal-overlay');
+            if (!overlay) return;
+            document.getElementById('modal-title').textContent = `Ubah Akun: ${acc.username}`;
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-3 text-left">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                        <input type="text" id="edit-acc-name" value="${String(acc.nama || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+                        <input type="text" id="edit-acc-user" value="${String(acc.username || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru</label>
+                        <input type="text" id="edit-acc-pass" value="${String(acc.password || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Hak Akses</label>
+                        <select id="edit-acc-role" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+                            <option value="admin" ${acc.role === 'admin' ? 'selected' : ''}>Bisa Edit (Admin)</option>
+                            <option value="viewer" ${acc.role === 'viewer' ? 'selected' : ''}>Hanya Lihat</option>
+                            <option value="murid" ${acc.role === 'murid' ? 'selected' : ''}>Murid (Progres)</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+            const actions = document.getElementById('modal-actions');
+            actions.innerHTML = '';
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+            cancelBtn.textContent = 'Batal';
+            cancelBtn.onclick = closeModal;
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold';
+            saveBtn.textContent = 'Simpan Perubahan';
+            saveBtn.onclick = () => {
+                const newName = document.getElementById('edit-acc-name').value.trim();
+                const newUser = document.getElementById('edit-acc-user').value.trim();
+                const newPass = document.getElementById('edit-acc-pass').value.trim();
+                const newRole = document.getElementById('edit-acc-role').value;
+                if (!newName || !newUser || !newPass) {
+                    toast('Nama, username, dan password tidak boleh kosong.', 'amber');
+                    return;
+                }
+                if ((state.users || []).some(x => x.id !== id && x.username.toLowerCase() === newUser.toLowerCase())) {
+                    toast('Username tersebut sudah dipakai akun lain!', 'amber');
+                    return;
+                }
+                acc.nama = newName;
+                acc.username = newUser;
+                acc.password = newPass;
+                acc.role = newRole;
+                if (currentUser && currentUser.id === id) {
+                    currentUser.nama = newName;
+                    currentUser.username = newUser;
+                    currentUser.role = newRole;
+                    try { sessionStorage.setItem('edumanage_session', JSON.stringify(currentUser)); } catch (err) {}
+                    applyRoleUI();
+                }
+                persist();
+                closeModal();
+                renderAccountsList();
+                toast(`Akun ${newUser} berhasil diperbarui!`, 'emerald');
+            };
+            actions.append(cancelBtn, saveBtn);
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
         }
 
         function addAccount(e) {
