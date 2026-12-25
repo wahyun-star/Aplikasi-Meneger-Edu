@@ -2317,6 +2317,9 @@
         }
 
         // --- PORTAL MURID ---
+        let portalNilaiChart = null;
+        let portalAbsenChart = null;
+
         function speakMuridWelcome(nama) {
             try {
                 if (state.settings && state.settings.soundEnabled === false) return;
@@ -2445,7 +2448,91 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${mapelCards}</div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h5 class="text-sm font-bold text-slate-900">Grafik Capaian Nilai per TP</h5>
+                            <span class="text-[11px] font-semibold text-slate-500">Rata-rata F1–F4</span>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="portal-chart-nilai"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h5 class="text-sm font-bold text-slate-900">Diagram Kehadiran</h5>
+                            <span class="text-[11px] font-semibold text-slate-500">Akumulasi</span>
+                        </div>
+                        <div class="relative h-64 w-full flex items-center justify-center">
+                            <canvas id="portal-chart-absen"></canvas>
+                        </div>
+                    </div>
+                </div>
             `;
+
+            // Render Chart.js diagrams
+            if (typeof Chart !== 'undefined') {
+                if (portalNilaiChart) { portalNilaiChart.destroy(); portalNilaiChart = null; }
+                if (portalAbsenChart) { portalAbsenChart.destroy(); portalAbsenChart = null; }
+
+                const nilaiCanvas = document.getElementById('portal-chart-nilai');
+                if (nilaiCanvas) {
+                    const labelsSet = new Set();
+                    const datasets = mapels.map(m => {
+                        const tpList = getTPListForMapel(m);
+                        tpList.forEach(tp => labelsSet.add(tp.label));
+                        const colorMap = { IPS: '#2563eb', Sejarah: '#d97706', Sosiologi: '#059669' };
+                        const col = colorMap[m] || '#6366f1';
+                        return {
+                            label: m,
+                            data: tpList.map(tp => {
+                                const tg = (state.tpGrades && state.tpGrades[`${kelas}_${m}_${student.id}_tp${tp.idx}`]) || {};
+                                const vals = ['f1', 'f2', 'f3', 'f4'].map(f => tg[f]).filter(v => typeof v === 'number' && !isNaN(v));
+                                return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+                            }),
+                            borderColor: col,
+                            backgroundColor: col + '22',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 4
+                        };
+                    });
+                    portalNilaiChart = new Chart(nilaiCanvas.getContext('2d'), {
+                        type: 'line',
+                        data: { labels: Array.from(labelsSet), datasets },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: { y: { min: 0, max: 100 } },
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+                }
+
+                const absenCanvas = document.getElementById('portal-chart-absen');
+                if (absenCanvas) {
+                    const totalAbs = rekap.H + rekap.S + rekap.I + rekap.A + rekap.T;
+                    portalAbsenChart = new Chart(absenCanvas.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: totalAbs ? ['Hadir', 'Sakit', 'Izin', 'Alpa', 'Terlambat'] : ['Belum ada data'],
+                            datasets: [{
+                                data: totalAbs ? [rekap.H, rekap.S, rekap.I, rekap.A, rekap.T] : [1],
+                                backgroundColor: totalAbs ? ['#10b981', '#f59e0b', '#3b82f6', '#e11d48', '#9333ea'] : ['#e2e8f0'],
+                                borderWidth: 2,
+                                borderColor: '#ffffff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '62%',
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+                }
+            }
         }
 
         // --- KALENDER AKADEMIK ---
@@ -2953,19 +3040,29 @@
             if (setSemester) setSemester.value = semester;
         }
 
+        let cloudSyncTimer = null;
+        function syncToSheetsNow() {
+            if (typeof SHEETS_API_URL === 'undefined' || !SHEETS_API_URL) return;
+            fetch(SHEETS_API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(state)
+            }).catch(err => console.warn('Gagal sinkron ke Google Sheets:', err));
+        }
+
         function persist() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (err) {
                 console.warn('Gagal menyimpan ke localStorage:', err);
             }
+            // Debounce 1,5 detik agar input nilai/absensi cepat tidak menembak Google Sheets berkali-kali
             if (typeof SHEETS_API_URL !== 'undefined' && SHEETS_API_URL) {
-                fetch(SHEETS_API_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(state)
-                }).catch(err => console.warn('Gagal sinkron ke Google Sheets:', err));
+                if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+                cloudSyncTimer = setTimeout(() => {
+                    syncToSheetsNow();
+                }, 1500);
             }
         }
 
