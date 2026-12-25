@@ -1253,8 +1253,13 @@
 
         function switchTab(tabName) {
             const isMurid = currentUser && currentUser.role === 'murid';
+            const isViewer = currentUser && currentUser.role === 'viewer';
             if (isMurid && !['portal-murid', 'kalender'].includes(tabName)) {
                 tabName = 'portal-murid';
+            }
+            if (isViewer && tabName === 'pengaturan') {
+                tabName = 'dashboard';
+                toast('Akun Tamu / Pengawas tidak memiliki akses ke menu Pengaturan.', 'amber');
             }
 
             document.querySelectorAll('.tab-content').forEach(sec => {
@@ -1286,6 +1291,13 @@
                 });
                 document.querySelectorAll('.mnav-btn').forEach(btn => {
                     btn.classList.toggle('hidden', !['portal-murid', 'kalender'].includes(btn.dataset.mnav));
+                });
+            } else if (isViewer) {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.toggle('hidden', btn.dataset.nav === 'pengaturan');
+                });
+                document.querySelectorAll('.mnav-btn').forEach(btn => {
+                    btn.classList.toggle('hidden', btn.dataset.mnav === 'pengaturan');
                 });
             }
 
@@ -1321,6 +1333,8 @@
         function applyRoleUI() {
             const badge = document.getElementById('header-role-badge');
             const isMurid = currentUser && currentUser.role === 'murid';
+            const isViewer = currentUser && currentUser.role === 'viewer';
+            const readOnly = isMurid || isViewer;
 
             if (badge && currentUser) {
                 if (currentUser.role === 'admin') {
@@ -1342,14 +1356,42 @@
 
             const allowedMuridTabs = ['portal-murid', 'kalender'];
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.toggle('hidden', isMurid && !allowedMuridTabs.includes(btn.dataset.nav));
+                const hideForMurid = isMurid && !allowedMuridTabs.includes(btn.dataset.nav);
+                const hideForViewer = isViewer && btn.dataset.nav === 'pengaturan';
+                btn.classList.toggle('hidden', hideForMurid || hideForViewer);
             });
             document.querySelectorAll('.mnav-btn').forEach(btn => {
-                btn.classList.toggle('hidden', isMurid && !allowedMuridTabs.includes(btn.dataset.mnav));
+                const hideForMurid = isMurid && !allowedMuridTabs.includes(btn.dataset.mnav);
+                const hideForViewer = isViewer && btn.dataset.mnav === 'pengaturan';
+                btn.classList.toggle('hidden', hideForMurid || hideForViewer);
             });
 
+            // Sembunyikan fitur-fitur edit untuk Tamu/Pengawas & Murid
             const adjCard = document.getElementById('kalender-adjustment-card');
-            if (adjCard) adjCard.classList.toggle('hidden', isMurid);
+            if (adjCard) adjCard.classList.toggle('hidden', readOnly);
+
+            const jurnalForm = document.getElementById('jurnal-form');
+            if (jurnalForm) {
+                jurnalForm.closest('.lg\\:col-span-5')?.classList.toggle('hidden', readOnly);
+                const jListCol = document.getElementById('jurnal-list')?.closest('.lg\\:col-span-7');
+                if (jListCol) jListCol.classList.toggle('lg:col-span-12', readOnly);
+            }
+
+            const muridForm = document.getElementById('murid-form');
+            if (muridForm) {
+                muridForm.closest('.lg\\:col-span-4')?.classList.toggle('hidden', readOnly);
+                const mTableCol = document.getElementById('murid-data-tbody')?.closest('.lg\\:col-span-8');
+                if (mTableCol) mTableCol.classList.toggle('lg:col-span-12', readOnly);
+            }
+
+            const addMateriForm = document.querySelector('#tab-materi form[onsubmit^="addMateri"]');
+            if (addMateriForm) addMateriForm.classList.toggle('hidden', readOnly);
+
+            const btnAllHadir = document.querySelector('#panel-absensi button[onclick="markAllHadir()"]');
+            if (btnAllHadir) btnAllHadir.classList.toggle('hidden', readOnly);
+
+            const btnKelolaJadwal = document.querySelector('#tab-dashboard button[onclick="switchTab(\'pengaturan\')"]');
+            if (btnKelolaJadwal) btnKelolaJadwal.classList.toggle('hidden', readOnly);
 
             const kelasSel = document.getElementById('portal-kelas');
             const muridSel = document.getElementById('portal-murid-select');
@@ -2195,12 +2237,42 @@
             sel.innerHTML = mapels.map(m => `<option value="${m}">${m}</option>`).join('');
             if (mapels.includes(prev)) sel.value = prev;
         }
+        function getTPListForMapel(mapel) {
+            const items = (state.syllabus || []).filter(m => m.mapel === mapel);
+            if (!items.length) return [{ idx: 1, label: 'TP 1', title: 'Tujuan Pembelajaran 1', id: 'tp_default_1' }];
+            return items.map((m, i) => ({
+                idx: i + 1,
+                label: `TP ${i + 1}`,
+                title: (m.tp || m.sub || `TP ${i + 1}`),
+                id: m.id
+            }));
+        }
+        function syncNilaiTPFilter(mapel) {
+            const sel = document.getElementById('nilai-tp-filter');
+            if (!sel) return [];
+            const tpList = getTPListForMapel(mapel);
+            const prev = sel.value || 'all';
+            sel.innerHTML = `<option value="all">Semua TP (${tpList.length})</option>` +
+                tpList.map(tp => `<option value="${tp.idx}">${tp.label}: ${tp.title.length > 28 ? tp.title.slice(0, 28) + '...' : tp.title}</option>`).join('');
+            if (prev === 'all' || tpList.some(tp => String(tp.idx) === String(prev))) {
+                sel.value = prev;
+            } else {
+                sel.value = 'all';
+            }
+            const infoEl = document.getElementById('nilai-tp-count-info');
+            if (infoEl) infoEl.textContent = `${tpList.length} TP Aktif (${mapel}) • masing-masing F1–F4`;
+            return tpList;
+        }
         function renderNilaiTable() {
             const kelas = document.getElementById('nilai-kelas')?.value || 'VII-A';
             syncNilaiMapelOptions();
             const mapel = document.getElementById('nilai-mapel')?.value || getMapelsForKelas(kelas)[0];
             const kktp = (state.settings && state.settings.kktp && state.settings.kktp[mapel]) || 75;
             const bobot = (state.settings && state.settings.bobot) || { tp: 70, sas: 30, kehadiran: 0 };
+
+            const tpList = syncNilaiTPFilter(mapel);
+            const tpFilterVal = document.getElementById('nilai-tp-filter')?.value || 'all';
+            const visibleTPs = tpFilterVal === 'all' ? tpList : tpList.filter(tp => String(tp.idx) === String(tpFilterVal));
 
             const kktpBadge = document.getElementById('nilai-kktp-badge');
             if (kktpBadge) kktpBadge.textContent = kktp;
@@ -2209,32 +2281,97 @@
 
             const thead = document.getElementById('nilai-thead');
             if (thead) {
-                thead.innerHTML = `<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase"><th class="py-3 px-4 w-12">No</th><th class="py-3 px-4 min-w-[180px]">Nama Murid</th><th class="py-3 px-2 text-center w-20">F1</th><th class="py-3 px-2 text-center w-20">F2</th><th class="py-3 px-2 text-center w-20">F3</th><th class="py-3 px-2 text-center w-20">F4</th><th class="py-3 px-2 text-center w-20">SAS</th><th class="py-3 px-3 text-center w-24">Akhir</th><th class="py-3 px-3 text-center w-28">Status</th></tr>`;
+                const topTpHeaders = visibleTPs.map(tp =>
+                    `<th colspan="4" title="${tp.title}" class="py-2 px-2 text-center border-l border-slate-200 bg-blue-50/70 text-blue-800">${tp.label}</th>`
+                ).join('');
+                const subFHeaders = visibleTPs.map(() =>
+                    `<th class="py-2 px-1 text-center w-14 border-l border-slate-200">F1</th>` +
+                    `<th class="py-2 px-1 text-center w-14">F2</th>` +
+                    `<th class="py-2 px-1 text-center w-14">F3</th>` +
+                    `<th class="py-2 px-1 text-center w-14">F4</th>`
+                ).join('');
+                thead.innerHTML = `
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                        <th rowspan="2" class="py-3 px-4 w-12">No</th>
+                        <th rowspan="2" class="py-3 px-4 min-w-[180px]">Nama Murid</th>
+                        ${topTpHeaders}
+                        <th rowspan="2" class="py-3 px-2 text-center w-20 border-l border-slate-200">SAS</th>
+                        <th rowspan="2" class="py-3 px-3 text-center w-20">Akhir</th>
+                        <th rowspan="2" class="py-3 px-3 text-center w-24">Status</th>
+                    </tr>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase">
+                        ${subFHeaders}
+                    </tr>`;
             }
 
             const tbody = document.getElementById('nilai-tbody');
             if (!tbody) return;
             const list = (state.students && state.students[kelas]) || [];
             let tuntas = 0, remedial = 0;
+            const isReadOnly = !canEdit();
+            if (!state.tpGrades) state.tpGrades = {};
 
             tbody.innerHTML = list.map((s, idx) => {
-                const key = `${kelas}_${mapel}_${s.id}`;
-                const g = (state.grades && state.grades[key]) || {};
-                const vals = [g.f1, g.f2, g.f3, g.f4].filter(v => typeof v === 'number' && !isNaN(v));
-                const avgTp = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+                const baseKey = `${kelas}_${mapel}_${s.id}`;
+                const g = (state.grades && state.grades[baseKey]) || {};
+                const allTpVals = [];
+
+                const tpCells = visibleTPs.map(tp => {
+                    const tpKey = `${kelas}_${mapel}_${s.id}_tp${tp.idx}`;
+                    const tg = state.tpGrades[tpKey] || {};
+                    return ['f1', 'f2', 'f3', 'f4'].map((f, fIdx) => {
+                        const val = tg[f];
+                        if (typeof val === 'number' && !isNaN(val)) allTpVals.push(val);
+                        const borderCls = fIdx === 0 ? 'border-l border-slate-100' : '';
+                        const cell = isReadOnly
+                            ? `<span class="inline-block w-12 px-1 py-1 rounded-lg bg-slate-50 border border-slate-100 text-center text-xs font-semibold text-slate-700">${val ?? '-'}</span>`
+                            : `<input type="number" min="0" max="100" value="${val ?? ''}" placeholder="-" onchange="updateTPGrade('${tpKey}','${f}',this.value)" class="w-12 px-1 py-1 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs font-semibold">`;
+                        return `<td class="py-2 px-1 text-center ${borderCls}">${cell}</td>`;
+                    }).join('');
+                }).join('');
+
+                // Hitung rata-rata TP dari seluruh TP yang ada (bukan hanya yang difilter)
+                const fullTpVals = [];
+                tpList.forEach(tp => {
+                    const tpKey = `${kelas}_${mapel}_${s.id}_tp${tp.idx}`;
+                    const tg = state.tpGrades[tpKey] || {};
+                    ['f1', 'f2', 'f3', 'f4'].forEach(f => {
+                        if (typeof tg[f] === 'number' && !isNaN(tg[f])) fullTpVals.push(tg[f]);
+                    });
+                });
+
+                const avgTp = fullTpVals.length ? fullTpVals.reduce((a, b) => a + b, 0) / fullTpVals.length : 0;
                 const sasVal = typeof g.sas === 'number' && !isNaN(g.sas) ? g.sas : 0;
                 const akhir = Math.round(((avgTp * bobot.tp) + (sasVal * bobot.sas)) / 100);
                 const ok = akhir >= kktp;
                 if (ok) tuntas++; else remedial++;
 
-                const inp = (field) => `<input type="number" min="0" max="100" value="${g[field] ?? ''}" placeholder="-" onchange="updateGrade('${key}','${field}',this.value)" class="w-16 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs font-semibold">`;
-                return `<tr><td class="py-2.5 px-4 text-xs text-slate-500">${idx + 1}</td><td class="py-2.5 px-4 text-xs font-semibold text-slate-800">${s.nama}</td><td class="py-2.5 px-2 text-center">${inp('f1')}</td><td class="py-2.5 px-2 text-center">${inp('f2')}</td><td class="py-2.5 px-2 text-center">${inp('f3')}</td><td class="py-2.5 px-2 text-center">${inp('f4')}</td><td class="py-2.5 px-2 text-center">${inp('sas')}</td><td class="py-2.5 px-3 text-center text-xs font-extrabold text-slate-900">${akhir}</td><td class="py-2.5 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? 'Tuntas' : 'Remedial'}</span></td></tr>`;
+                const sasCell = isReadOnly
+                    ? `<span class="inline-block w-14 px-1.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-center text-xs font-semibold text-slate-700">${g.sas ?? '-'}</span>`
+                    : `<input type="number" min="0" max="100" value="${g.sas ?? ''}" placeholder="-" onchange="updateGrade('${baseKey}','sas',this.value)" class="w-14 px-1.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs font-semibold">`;
+
+                return `<tr>
+                    <td class="py-2.5 px-4 text-xs text-slate-500">${idx + 1}</td>
+                    <td class="py-2.5 px-4 text-xs font-semibold text-slate-800">${s.nama}</td>
+                    ${tpCells}
+                    <td class="py-2.5 px-2 text-center border-l border-slate-100">${sasCell}</td>
+                    <td class="py-2.5 px-3 text-center text-xs font-extrabold text-slate-900">${akhir}</td>
+                    <td class="py-2.5 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? 'Tuntas' : 'Remedial'}</span></td>
+                </tr>`;
             }).join('');
 
             const tc = document.getElementById('nilai-tuntas-count');
             const rc = document.getElementById('nilai-remedial-count');
             if (tc) tc.textContent = tuntas;
             if (rc) rc.textContent = remedial;
+        }
+        function updateTPGrade(tpKey, field, value) {
+            if (!requireEdit()) return;
+            if (!state.tpGrades) state.tpGrades = {};
+            if (!state.tpGrades[tpKey]) state.tpGrades[tpKey] = {};
+            state.tpGrades[tpKey][field] = value === '' ? null : Math.max(0, Math.min(100, parseFloat(value)));
+            persist();
+            renderNilaiTable();
         }
         function updateGrade(key, field, value) {
             if (!requireEdit()) return;
@@ -2245,12 +2382,24 @@
             renderNilaiTable();
         }
         function exportNilaiCSV() {
-            const kelas = document.getElementById('nilai-kelas')?.value || '7A';
-            const mapel = document.getElementById('nilai-mapel')?.value || 'IPS';
-            const rows = [['No', 'Nama Murid', 'F1', 'F2', 'F3', 'F4', 'SAS']];
+            const kelas = document.getElementById('nilai-kelas')?.value || 'VII-A';
+            const mapel = document.getElementById('nilai-mapel')?.value || getMapelsForKelas(kelas)[0];
+            const tpList = getTPListForMapel(mapel);
+            const headers = ['No', 'Nama Murid'];
+            tpList.forEach(tp => {
+                headers.push(`${tp.label} F1`, `${tp.label} F2`, `${tp.label} F3`, `${tp.label} F4`);
+            });
+            headers.push('SAS');
+            const rows = [headers];
             ((state.students && state.students[kelas]) || []).forEach((s, i) => {
+                const row = [i + 1, s.nama];
+                tpList.forEach(tp => {
+                    const tg = (state.tpGrades && state.tpGrades[`${kelas}_${mapel}_${s.id}_tp${tp.idx}`]) || {};
+                    row.push(tg.f1 ?? '', tg.f2 ?? '', tg.f3 ?? '', tg.f4 ?? '');
+                });
                 const g = (state.grades && state.grades[`${kelas}_${mapel}_${s.id}`]) || {};
-                rows.push([i + 1, s.nama, g.f1 ?? '', g.f2 ?? '', g.f3 ?? '', g.f4 ?? '', g.sas ?? '']);
+                row.push(g.sas ?? '');
+                rows.push(row);
             });
             downloadCSV(`nilai_${kelas}_${mapel}.csv`, rows);
         }
