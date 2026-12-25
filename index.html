@@ -822,7 +822,7 @@
                                         <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600"></i>
                                         Jadwal Mengajar &amp; Media Per Jadwal
                                     </h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Kelola jadwal pelajaran serta link slide / LKPD untuk masing-masing jam pelajaran.</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Kelola jadwal pelajaran (format 24 jam: HH:MM) serta link slide / LKPD untuk masing-masing jam pelajaran.</p>
                                 </div>
                                 <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
                                     <label class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Pengingat (mnt):</label>
@@ -830,6 +830,48 @@
                                     <button type="button" onclick="saveReminderSetting()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">Simpan</button>
                                 </div>
                             </div>
+
+                            <!-- Form Tambah Jadwal Mengajar (Standar 24 Jam) -->
+                            <form onsubmit="addJadwal(event)" class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-100">
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Hari</label>
+                                    <select id="new-jadwal-hari" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                                        <option value="Senin">Senin</option>
+                                        <option value="Selasa">Selasa</option>
+                                        <option value="Rabu">Rabu</option>
+                                        <option value="Kamis">Kamis</option>
+                                        <option value="Jumat">Jumat</option>
+                                        <option value="Sabtu">Sabtu</option>
+                                    </select>
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Kelas</label>
+                                    <select id="new-jadwal-kelas" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+                                </div>
+                                <div class="col-span-2 sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mata Pelajaran</label>
+                                    <select id="new-jadwal-mapel" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"></select>
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mulai (24j)</label>
+                                    <input type="text" id="new-jadwal-mulai" required value="07:30" placeholder="07:30" maxlength="5" inputmode="numeric" pattern="^([01]\d|2[0-3]):[0-5]\d$" onblur="formatTime24Input(this)" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-center tracking-wider">
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Selesai (24j)</label>
+                                    <input type="text" id="new-jadwal-selesai" required value="08:50" placeholder="08:50" maxlength="5" inputmode="numeric" pattern="^([01]\d|2[0-3]):[0-5]\d$" onblur="formatTime24Input(this)" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-center tracking-wider">
+                                </div>
+                                <div class="col-span-1 sm:col-span-1">
+                                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">JP</label>
+                                    <input type="number" id="new-jadwal-jp" min="1" max="12" value="2" required class="w-full px-2 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-center">
+                                </div>
+                                <div class="col-span-1 sm:col-span-1 flex items-end">
+                                    <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition-colors" title="Tambah Jadwal">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                        <span class="sm:hidden">Tambah</span>
+                                    </button>
+                                </div>
+                            </form>
+
                             <div id="jadwal-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                         </div>
 
@@ -1055,6 +1097,87 @@
         const STORAGE_KEY = 'edumanage_snt15_v1';
         const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbwxSebvUoCuC4_0RqCY6VBk2mdRne6u4uQLoxNMbRISXEhtdKQ8Zhf2uT9nrDmOHnvx/exec';
         const todayISO = new Date().toISOString().split('T')[0];
+
+        const mapelColors = {
+            IPS: { bg: 'bg-blue-50', text: 'text-blue-700', badge: 'bg-blue-100 text-blue-700', border: 'border-blue-200' },
+            Sejarah: { bg: 'bg-amber-50', text: 'text-amber-700', badge: 'bg-amber-100 text-amber-800', border: 'border-amber-200' },
+            Sosiologi: { bg: 'bg-emerald-50', text: 'text-emerald-700', badge: 'bg-emerald-100 text-emerald-700', border: 'border-emerald-200' },
+            Umum: { bg: 'bg-slate-50', text: 'text-slate-700', badge: 'bg-slate-100 text-slate-700', border: 'border-slate-200' }
+        };
+
+        function toast(message, type = 'blue') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const styles = {
+                emerald: 'bg-emerald-600 text-white border-emerald-500 shadow-emerald-200/70',
+                rose: 'bg-rose-600 text-white border-rose-500 shadow-rose-200/70',
+                amber: 'bg-amber-500 text-white border-amber-400 shadow-amber-200/70',
+                blue: 'bg-slate-900 text-white border-slate-700 shadow-slate-300/60'
+            };
+            const icons = {
+                emerald: 'check-circle-2',
+                rose: 'alert-circle',
+                amber: 'alert-triangle',
+                blue: 'info'
+            };
+            const el = document.createElement('div');
+            el.className = `toast-slide pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-full border shadow-lg text-xs font-semibold backdrop-blur-sm ${styles[type] || styles.blue}`;
+            el.innerHTML = `<i data-lucide="${icons[type] || icons.blue}" class="w-4 h-4 flex-shrink-0"></i><span>${String(message || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`;
+            container.appendChild(el);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            setTimeout(() => {
+                el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 260);
+            }, 3200);
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            if (!overlay) return;
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function showConfirm(title, messageHtml, onConfirm, confirmLabel = 'Ya, Lanjutkan') {
+            const overlay = document.getElementById('modal-overlay');
+            if (!overlay) return;
+            document.getElementById('modal-title').textContent = title || 'Konfirmasi';
+            document.getElementById('modal-content').innerHTML = `<div class="text-xs text-slate-600 leading-relaxed">${messageHtml || ''}</div>`;
+            const actions = document.getElementById('modal-actions');
+            actions.innerHTML = '';
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+            cancelBtn.textContent = 'Batal';
+            cancelBtn.onclick = closeModal;
+            const okBtn = document.createElement('button');
+            okBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold';
+            okBtn.textContent = confirmLabel;
+            okBtn.onclick = () => {
+                closeModal();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+            actions.append(cancelBtn, okBtn);
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function persist() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Gagal menyimpan ke localStorage:', e);
+            }
+            if (typeof SHEETS_API_URL !== 'undefined' && SHEETS_API_URL) {
+                fetch(SHEETS_API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(state)
+                }).catch(err => console.warn('Gagal sinkron ke Google Sheets:', err));
+            }
+        }
 
         function loadFromSheets(manual = false) {
             if (typeof SHEETS_API_URL === 'undefined' || !SHEETS_API_URL) {
@@ -1336,17 +1459,6 @@
                 }
             });
 
-            document.querySelectorAll('.mnav-btn').forEach(btn => {
-                const nav = btn.dataset.mnav;
-                if (isMurid) {
-                    btn.classList.toggle('hidden', !['portal-murid', 'kalender', 'diskusi-kelas'].includes(nav));
-                } else if (isViewer) {
-                    btn.classList.toggle('hidden', nav === 'pengaturan');
-                } else {
-                    btn.classList.remove('hidden');
-                }
-            });
-
             const floatBtn = document.getElementById('floating-chat-btn');
             if (floatBtn) {
                 floatBtn.classList.toggle('hidden', !isMurid);
@@ -1442,6 +1554,23 @@
             const list = document.getElementById('jadwal-list');
             if (!list) return;
             const isAdmin = canEdit();
+
+            // Sinkronkan opsi dropdown kelas & mapel di form tambah jadwal
+            const kSel = document.getElementById('new-jadwal-kelas');
+            if (kSel) {
+                const prevK = kSel.value;
+                const kList = getKelasList();
+                kSel.innerHTML = kList.map(k => `<option value="${k.name}">${k.name}</option>`).join('');
+                if (kList.some(k => k.name === prevK)) kSel.value = prevK;
+            }
+            const mSel = document.getElementById('new-jadwal-mapel');
+            if (mSel) {
+                const prevM = mSel.value;
+                const mList = Object.keys((state.settings && state.settings.kktp) || { IPS: 76, Sejarah: 82, Sosiologi: 82 });
+                mSel.innerHTML = mList.map(m => `<option value="${m}">${m}</option>`).join('');
+                if (mList.includes(prevM)) mSel.value = prevM;
+            }
+
             list.innerHTML = (state.schedules || []).map(j => {
                 const c = mapelColors[j.mapel] || mapelColors.IPS;
                 const mediaCount = Array.isArray(j.mediaLinks) ? j.mediaLinks.length : 0;
@@ -1458,6 +1587,9 @@
                         <button type="button" onclick="openScheduleMediaModal('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold flex items-center gap-1" title="Kelola Link Slide & Media">
                             <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Media
                         </button>
+                        <button type="button" onclick="editJadwalPrompt('${j.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Ubah Jadwal">
+                            <i data-lucide="edit-2" class="w-4 h-4"></i>
+                        </button>
                         <button type="button" onclick="deleteJadwal('${j.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus Jadwal">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
@@ -1467,6 +1599,168 @@
             const remInp = document.getElementById('reminder-minutes');
             if (remInp) remInp.value = state.settings.reminderMinutes || 10;
             if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function formatTime24Input(inp) {
+            if (!inp) return;
+            const digits = String(inp.value || '').replace(/\D/g, '').slice(0, 4);
+            if (!digits) return;
+            let h = 0, m = 0;
+            if (digits.length <= 2) {
+                h = parseInt(digits, 10) || 0;
+            } else if (digits.length === 3) {
+                h = parseInt(digits.slice(0, 1), 10) || 0;
+                m = parseInt(digits.slice(1, 3), 10) || 0;
+            } else {
+                h = parseInt(digits.slice(0, 2), 10) || 0;
+                m = parseInt(digits.slice(2, 4), 10) || 0;
+            }
+            h = Math.max(0, Math.min(23, h));
+            m = Math.max(0, Math.min(59, m));
+            inp.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function addJadwal(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const mulaiInp = document.getElementById('new-jadwal-mulai');
+            const selesaiInp = document.getElementById('new-jadwal-selesai');
+            formatTime24Input(mulaiInp);
+            formatTime24Input(selesaiInp);
+
+            const hari = document.getElementById('new-jadwal-hari')?.value || 'Senin';
+            const kelas = document.getElementById('new-jadwal-kelas')?.value || 'VII-A';
+            const mapel = document.getElementById('new-jadwal-mapel')?.value || 'IPS';
+            const mulai = (mulaiInp?.value || '').trim();
+            const selesai = (selesaiInp?.value || '').trim();
+            const jp = parseInt(document.getElementById('new-jadwal-jp')?.value, 10) || 2;
+
+            const time24Regex = /^([01]\d|2[0-3]):[0-5]\d$/;
+            if (!time24Regex.test(mulai) || !time24Regex.test(selesai)) {
+                toast('Gunakan format jam 24 yang valid (HH:MM), contoh 07:30 atau 13:15.', 'amber');
+                return;
+            }
+            const [sh, sm] = mulai.split(':').map(Number);
+            const [eh, em] = selesai.split(':').map(Number);
+            if ((eh * 60 + em) <= (sh * 60 + sm)) {
+                toast('Jam selesai harus lebih besar dari jam mulai.', 'amber');
+                return;
+            }
+
+            if (!Array.isArray(state.schedules)) state.schedules = [];
+            state.schedules.push({
+                id: 'j_' + Date.now(),
+                hari,
+                mulai,
+                selesai,
+                kelas,
+                mapel,
+                jp,
+                mediaLinks: []
+            });
+            persist();
+            renderJadwal();
+            if (typeof renderDashboard === 'function') renderDashboard();
+            toast(`Jadwal ${mapel} (${kelas}) hari ${hari}, ${mulai}–${selesai} ditambahkan!`, 'emerald');
+        }
+
+        function editJadwalPrompt(schedId) {
+            if (!requireEdit()) return;
+            const sched = (state.schedules || []).find(j => j.id === schedId);
+            if (!sched) return;
+            const overlay = document.getElementById('modal-overlay');
+            if (!overlay) return;
+
+            const hariOpts = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+                .map(h => `<option value="${h}" ${sched.hari === h ? 'selected' : ''}>${h}</option>`).join('');
+            const kList = getKelasList();
+            const kelasOpts = kList
+                .map(k => `<option value="${k.name}" ${sched.kelas === k.name ? 'selected' : ''}>${k.name}</option>`).join('');
+            const mList = Object.keys((state.settings && state.settings.kktp) || { IPS: 76, Sejarah: 82, Sosiologi: 82 });
+            const mapelOpts = mList
+                .map(m => `<option value="${m}" ${sched.mapel === m ? 'selected' : ''}>${m}</option>`).join('');
+
+            document.getElementById('modal-title').textContent = `Ubah Jadwal: ${sched.mapel} (${sched.kelas})`;
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-3 text-left">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Hari</label>
+                            <select id="edit-jadwal-hari" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">${hariOpts}</select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
+                            <select id="edit-jadwal-kelas" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">${kelasOpts}</select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
+                            <select id="edit-jadwal-mapel" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">${mapelOpts}</select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">JP</label>
+                            <input type="number" id="edit-jadwal-jp" min="1" max="12" value="${sched.jp || 2}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-center">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Mulai (24j)</label>
+                            <input type="text" id="edit-jadwal-mulai" value="${sched.mulai || '07:30'}" placeholder="07:30" maxlength="5" inputmode="numeric" onblur="formatTime24Input(this)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-center tracking-wider">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Selesai (24j)</label>
+                            <input type="text" id="edit-jadwal-selesai" value="${sched.selesai || '08:50'}" placeholder="08:50" maxlength="5" inputmode="numeric" onblur="formatTime24Input(this)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-center tracking-wider">
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const actions = document.getElementById('modal-actions');
+            actions.innerHTML = '';
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+            cancelBtn.textContent = 'Batal';
+            cancelBtn.onclick = closeModal;
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold';
+            saveBtn.textContent = 'Simpan Perubahan';
+            saveBtn.onclick = () => {
+                const mulaiInp = document.getElementById('edit-jadwal-mulai');
+                const selesaiInp = document.getElementById('edit-jadwal-selesai');
+                formatTime24Input(mulaiInp);
+                formatTime24Input(selesaiInp);
+
+                const mulai = (mulaiInp?.value || '').trim();
+                const selesai = (selesaiInp?.value || '').trim();
+                const time24Regex = /^([01]\d|2[0-3]):[0-5]\d$/;
+                if (!time24Regex.test(mulai) || !time24Regex.test(selesai)) {
+                    toast('Gunakan format jam 24 yang valid (HH:MM), contoh 07:30 atau 13:15.', 'amber');
+                    return;
+                }
+                const [sh, sm] = mulai.split(':').map(Number);
+                const [eh, em] = selesai.split(':').map(Number);
+                if ((eh * 60 + em) <= (sh * 60 + sm)) {
+                    toast('Jam selesai harus lebih besar dari jam mulai.', 'amber');
+                    return;
+                }
+
+                sched.hari = document.getElementById('edit-jadwal-hari')?.value || sched.hari;
+                sched.kelas = document.getElementById('edit-jadwal-kelas')?.value || sched.kelas;
+                sched.mapel = document.getElementById('edit-jadwal-mapel')?.value || sched.mapel;
+                sched.jp = parseInt(document.getElementById('edit-jadwal-jp')?.value, 10) || sched.jp || 2;
+                sched.mulai = mulai;
+                sched.selesai = selesai;
+
+                persist();
+                closeModal();
+                renderJadwal();
+                if (typeof renderDashboard === 'function') renderDashboard();
+                toast(`Jadwal ${sched.mapel} (${sched.kelas}) berhasil diperbarui!`, 'emerald');
+            };
+            actions.append(cancelBtn, saveBtn);
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
         }
 
         function openScheduleMediaModal(schedId) {
@@ -1964,6 +2258,40 @@
         }
 
         // --- NILAI MURID ---
+        function getMapelsForKelas(kelas) {
+            const set = new Set();
+            const normKelas = String(kelas || '').trim().toLowerCase();
+
+            // Ambil dari jadwal mengajar yang sesuai kelas
+            (state.schedules || []).forEach(j => {
+                if (j && j.mapel && String(j.kelas || '').trim().toLowerCase() === normKelas) {
+                    set.add(j.mapel);
+                }
+            });
+
+            // Jika belum ada di jadwal, cek metadata mapel
+            if (set.size === 0 && state.mapelMeta) {
+                Object.entries(state.mapelMeta).forEach(([mapel, meta]) => {
+                    if (meta && meta.label && String(meta.label).toLowerCase().includes(normKelas)) {
+                        set.add(mapel);
+                    }
+                });
+            }
+
+            // Fallback default berdasarkan jenjang kelas
+            if (set.size === 0) {
+                if (normKelas.startsWith('vii') || normKelas.startsWith('7')) {
+                    return ['IPS'];
+                }
+                if (normKelas.startsWith('x')) {
+                    return ['Sejarah', 'Sosiologi'];
+                }
+                return Object.keys((state.settings && state.settings.kktp) || { IPS: 76, Sejarah: 82, Sosiologi: 82 });
+            }
+
+            return Array.from(set);
+        }
+
         function getTPListForMapel(mapel) {
             const list = (state.syllabus || [])
                 .filter(m => m.mapel === mapel && m.tp)
@@ -2011,26 +2339,6 @@
             if (mapels.includes(prevMapel)) mapelSel.value = prevMapel;
 
             syncNilaiTPFilter();
-        }
-
-        function syncNilaiMapelOptions() {
-            const kelas = document.getElementById('nilai-kelas')?.value || 'VII-A';
-            const mapelSel = document.getElementById('nilai-mapel');
-            const tpSel = document.getElementById('nilai-tp-filter');
-            if (!mapelSel) return;
-
-            const mapels = getMapelsForKelas(kelas);
-            const prevMapel = mapelSel.value;
-            mapelSel.innerHTML = mapels.map(m => `<option value="${m}">${m}</option>`).join('');
-            if (mapels.includes(prevMapel)) mapelSel.value = prevMapel;
-
-            if (tpSel) {
-                const activeMapel = mapelSel.value || mapels[0];
-                const tps = getTPListForMapel(activeMapel);
-                const prevTp = tpSel.value;
-                tpSel.innerHTML = `<option value="all">Semua TP</option>` + tps.map(t => `<option value="${t.code}">${t.label}</option>`).join('');
-                if (prevTp === 'all' || tps.some(t => t.code === prevTp)) tpSel.value = prevTp;
-            }
         }
 
         function pushStudentNotification(studentId, title, desc) {
@@ -2324,7 +2632,11 @@
             const key = `${kelas}_${tanggal}`;
             if (!state.attendance) state.attendance = {};
             if (!state.attendance[key]) state.attendance[key] = {};
-            state.attendance[key][studentId] = status;
+            if (state.attendance[key][studentId] === status) {
+                delete state.attendance[key][studentId];
+            } else {
+                state.attendance[key][studentId] = status;
+            }
             persist();
             renderAbsensiTable();
         }
@@ -2341,6 +2653,21 @@
             persist();
             renderAbsensiTable();
             toast(`Kelas ${kelas} ditandai Hadir.`, 'emerald');
+        }
+
+        function confirmResetAbsensiPage() {
+            if (!requireEdit()) return;
+            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
+            const tanggal = document.getElementById('absensi-tanggal')?.value || todayISO;
+            showConfirm('Reset Absensi?', `Kosongkan semua catatan absensi <strong>Kelas ${kelas}</strong> pada tanggal <strong>${tanggal}</strong>?`, () => {
+                const key = `${kelas}_${tanggal}`;
+                if (state.attendance && state.attendance[key]) {
+                    delete state.attendance[key];
+                }
+                persist();
+                renderAbsensiTable();
+                toast(`Absensi Kelas ${kelas} (${tanggal}) berhasil direset.`, 'blue');
+            }, 'Ya, Reset');
         }
 
         function downloadMuridTemplate() {
@@ -2464,6 +2791,82 @@
                 </tr>
             `).join('');
             if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function saveMurid(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
+            const id = (document.getElementById('murid-id')?.value || '').trim();
+            const nis = (document.getElementById('murid-nis')?.value || '').trim();
+            const nama = (document.getElementById('murid-nama')?.value || '').trim();
+            const jk = document.getElementById('murid-jk')?.value || 'L';
+            if (!nama) return;
+
+            if (!state.students) state.students = {};
+            if (!Array.isArray(state.students[kelas])) state.students[kelas] = [];
+
+            if (id) {
+                const idx = state.students[kelas].findIndex(s => s.id === id);
+                if (idx >= 0) {
+                    state.students[kelas][idx] = { ...state.students[kelas][idx], nis, nama, jk, kelas };
+                    toast(`Data ${nama} berhasil diperbarui!`, 'emerald');
+                }
+            } else {
+                state.students[kelas].push({
+                    id: `${kelas}-${Date.now()}`,
+                    nis,
+                    nama,
+                    jk,
+                    kelas
+                });
+                toast(`${nama} ditambahkan ke Kelas ${kelas}!`, 'emerald');
+            }
+
+            persist();
+            resetMuridForm();
+            renderMuridSection();
+        }
+
+        function editMurid(id) {
+            if (!requireEdit()) return;
+            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
+            const s = ((state.students && state.students[kelas]) || []).find(x => x.id === id);
+            if (!s) return;
+            const idEl = document.getElementById('murid-id');
+            const nisEl = document.getElementById('murid-nis');
+            const namaEl = document.getElementById('murid-nama');
+            const jkEl = document.getElementById('murid-jk');
+            const titleEl = document.getElementById('murid-form-title');
+            if (idEl) idEl.value = s.id;
+            if (nisEl) nisEl.value = s.nis || '';
+            if (namaEl) namaEl.value = s.nama || '';
+            if (jkEl) jkEl.value = s.jk || 'L';
+            if (titleEl) titleEl.textContent = 'Edit Data Murid';
+            namaEl?.focus();
+        }
+
+        function deleteMurid(id) {
+            if (!requireEdit()) return;
+            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
+            const list = (state.students && state.students[kelas]) || [];
+            const s = list.find(x => x.id === id);
+            if (!s) return;
+            showConfirm('Hapus Murid?', `Hapus <strong>${s.nama}</strong> dari Kelas ${kelas}?`, () => {
+                state.students[kelas] = list.filter(x => x.id !== id);
+                persist();
+                renderMuridSection();
+                toast(`${s.nama} dihapus dari Kelas ${kelas}.`, 'blue');
+            }, 'Ya, Hapus');
+        }
+
+        function resetMuridForm() {
+            const form = document.getElementById('murid-form');
+            if (form) form.reset();
+            const idEl = document.getElementById('murid-id');
+            if (idEl) idEl.value = '';
+            const titleEl = document.getElementById('murid-form-title');
+            if (titleEl) titleEl.textContent = 'Tambah Murid Baru';
         }
 
         function renderJurnalMuridTab() {
@@ -3706,331 +4109,89 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
-        function editKelas(name, desc) {
+        function editAccountPrompt(userId) {
             if (!requireEdit()) return;
-            document.getElementById('edit-kelas-old').value = name;
-            document.getElementById('new-kelas-name').value = name;
-            document.getElementById('new-kelas-desc').value = desc || '';
-            const btn = document.getElementById('btn-save-kelas');
-            if (btn) btn.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i> Update`;
-            document.getElementById('new-kelas-name')?.focus();
-        }
-
-        function deleteKelas(name) {
-            if (!requireEdit()) return;
-            showConfirm('Hapus Kelas?', `Hapus <strong>Kelas ${name}</strong> dari daftar kelas aktif?`, () => {
-                state.classes = getKelasList().filter(k => k.name !== name);
-                persist();
-                syncAllKelasDropdowns();
-                renderKelasList();
-                toast(`Kelas ${name} dihapus.`, 'blue');
-            }, 'Ya, Hapus');
-        }
-        function confirmResetData() {
-            if (!requireEdit()) return;
-            showConfirm('Reset Semua Data?', 'Semua perubahan lokal akan dikembalikan ke data awal.', () => {
-                state = getDefaultState();
-                persist();
-                syncAllKelasDropdowns();
-                refreshHeader();
-                switchTab('dashboard');
-                toast('Data berhasil direset ke default.', 'emerald');
-            }, 'Ya, Reset');
-        }
-
-        // --- HELPERS & SYNC ---
-        const mapelColors = {
-            IPS: { bg: 'bg-blue-50', text: 'text-blue-800', badge: 'bg-blue-100 text-blue-700', dot: 'bg-blue-600' },
-            Sejarah: { bg: 'bg-amber-50', text: 'text-amber-800', badge: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
-            Sosiologi: { bg: 'bg-emerald-50', text: 'text-emerald-800', badge: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-600' }
-        };
-
-        function closeModal() {
+            const user = (state.users || []).find(u => u.id === userId);
+            if (!user) return;
             const overlay = document.getElementById('modal-overlay');
             if (!overlay) return;
-            overlay.classList.add('hidden');
-            overlay.classList.remove('flex');
-        }
-
-        function showConfirm(title, message, onConfirm, confirmText = 'Ya, Lanjutkan') {
-            const overlay = document.getElementById('modal-overlay');
-            if (!overlay) return;
-            document.getElementById('modal-title').textContent = title || 'Konfirmasi';
-            document.getElementById('modal-content').innerHTML = message || '';
+            document.getElementById('modal-title').textContent = `Ubah Akun: ${user.username}`;
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-3 text-left">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tampilan</label>
+                        <input type="text" id="edit-acc-nama" value="${String(user.nama || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+                        <input type="text" id="edit-acc-username" value="${String(user.username || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru <span class="text-slate-400 font-normal">(kosongkan jika tidak diubah)</span></label>
+                        <input type="password" id="edit-acc-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Hak Akses (Role)</label>
+                        <select id="edit-acc-role" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+                            <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Bisa Edit (Admin)</option>
+                            <option value="viewer" ${user.role === 'viewer' ? 'selected' : ''}>Hanya Lihat (Tamu / Pengawas)</option>
+                            <option value="murid" ${user.role === 'murid' ? 'selected' : ''}>Murid (Portal Progres)</option>
+                        </select>
+                    </div>
+                </div>
+            `;
             const actions = document.getElementById('modal-actions');
             actions.innerHTML = '';
             const cancelBtn = document.createElement('button');
             cancelBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
             cancelBtn.textContent = 'Batal';
             cancelBtn.onclick = closeModal;
-            const okBtn = document.createElement('button');
-            okBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold';
-            okBtn.textContent = confirmText;
-            okBtn.onclick = () => {
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold';
+            saveBtn.textContent = 'Simpan';
+            saveBtn.onclick = () => {
+                const newNama = (document.getElementById('edit-acc-nama')?.value || '').trim();
+                const newUsername = (document.getElementById('edit-acc-username')?.value || '').trim();
+                const newPassword = (document.getElementById('edit-acc-password')?.value || '').trim();
+                const newRole = document.getElementById('edit-acc-role')?.value || user.role;
+                if (!newNama || !newUsername) {
+                    toast('Nama dan username wajib diisi.', 'amber');
+                    return;
+                }
+                user.nama = newNama;
+                user.username = newUsername;
+                if (newPassword) user.password = newPassword;
+                user.role = newRole;
+                if (currentUser && currentUser.id === user.id) {
+                    currentUser.nama = user.nama;
+                    currentUser.username = user.username;
+                    currentUser.role = user.role;
+                    try { sessionStorage.setItem('edumanage_session', JSON.stringify(currentUser)); } catch (err) {}
+                }
+                persist();
                 closeModal();
-                if (typeof onConfirm === 'function') onConfirm();
+                renderAccountsList();
+                toast(`Akun ${user.username} berhasil diperbarui!`, 'emerald');
             };
-            actions.append(cancelBtn, okBtn);
+            actions.append(cancelBtn, saveBtn);
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
         }
 
-        function toast(message, type = 'blue') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const styles = {
-                blue: 'bg-blue-600/95 text-white border-blue-400/50 shadow-blue-500/25',
-                emerald: 'bg-emerald-600/95 text-white border-emerald-400/50 shadow-emerald-500/25',
-                amber: 'bg-amber-500/95 text-white border-amber-300/50 shadow-amber-500/25',
-                rose: 'bg-rose-600/95 text-white border-rose-400/50 shadow-rose-500/25'
-            };
-            const icons = {
-                blue: 'info',
-                emerald: 'check-circle-2',
-                amber: 'alert-triangle',
-                rose: 'x-circle'
-            };
-            const el = document.createElement('div');
-            el.className = `toast-slide pointer-events-auto w-auto max-w-full px-4 py-2.5 rounded-2xl backdrop-blur-md shadow-xl border text-xs font-semibold flex items-center justify-center gap-2.5 text-center ${styles[type] || styles.blue}`;
-            el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 flex-shrink-0"></i><span>${String(message || '').replace(/</g, '&lt;')}</span>`;
-            container.appendChild(el);
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-            setTimeout(() => {
-                el.style.opacity = '0';
-                el.style.transform = 'translateY(-10px) scale(0.96)';
-                el.style.transition = 'all 0.25s ease';
-                setTimeout(() => el.remove(), 260);
-            }, 3500);
-        }
-
-        function getMapelsForKelas(kelas) {
-            const fromSched = [...new Set(
-                (state.schedules || [])
-                    .filter(j => j.kelas === kelas && j.mapel)
-                    .map(j => j.mapel)
-            )];
-            if (fromSched.length > 0) return fromSched;
-            if (String(kelas || '').startsWith('VII') || String(kelas || '').startsWith('7')) {
-                return ['IPS'];
-            }
-            if (String(kelas || '').startsWith('X')) {
-                return ['Sejarah', 'Sosiologi'];
-            }
-            return Object.keys((state.settings && state.settings.kktp) || { IPS: 76, Sejarah: 82, Sosiologi: 82 });
-        }
-
-        function getKelasList() {
-            if (Array.isArray(state.classes) && state.classes.length > 0) {
-                return state.classes;
-            }
-            const keys = Object.keys(state.students || {});
-            if (keys.length > 0) {
-                return keys.map(name => ({ name, desc: '' }));
-            }
-            return [
-                { name: 'VII-A', desc: 'SMP' },
-                { name: 'VII-B', desc: 'SMP' },
-                { name: 'X-A', desc: 'SMA' },
-                { name: 'X-B', desc: 'SMA' }
-            ];
-        }
-
-        function syncAllKelasDropdowns() {
-            const list = getKelasList();
-            const ids = ['murid-kelas-filter', 'jurnal-kelas', 'nilai-kelas', 'portal-kelas', 'jadwal-kelas'];
-            ids.forEach(id => {
-                const sel = document.getElementById(id);
-                if (!sel) return;
-                const prev = sel.value;
-                const prefix = (id === 'nilai-kelas' || id === 'portal-kelas') ? 'Kelas ' : '';
-                sel.innerHTML = list.map(k => `<option value="${k.name}">${prefix}${k.name}</option>`).join('');
-                if (list.some(k => k.name === prev)) {
-                    sel.value = prev;
-                } else if (list.length > 0) {
-                    sel.value = list[0].name;
-                }
-            });
-        }
-
-        function refreshHeader() {
-            const teacherEl = document.getElementById('header-teacher');
-            const semEl = document.getElementById('header-semester');
-            const subEl = document.getElementById('header-subtitle');
-            const guru = (state.settings && state.settings.guru) || 'Guru';
-            const sekolah = (state.settings && state.settings.sekolah) || 'SNT 15 Buton Tengah';
-            const semester = (state.settings && state.settings.semester) || '2026/2027 - Semester 2';
-            if (teacherEl) teacherEl.textContent = guru;
-            if (semEl) semEl.textContent = semester;
-            if (subEl) subEl.textContent = `${sekolah} • ${semester}`;
-
-            const setGuru = document.getElementById('set-guru');
-            const setSekolah = document.getElementById('set-sekolah');
-            const setSemester = document.getElementById('set-semester');
-            if (setGuru) setGuru.value = guru;
-            if (setSekolah) setSekolah.value = sekolah;
-            if (setSemester) setSemester.value = semester;
-        }
-
-        let cloudSyncTimer = null;
-        function syncToSheetsNow() {
-            if (typeof SHEETS_API_URL === 'undefined' || !SHEETS_API_URL) return;
-            fetch(SHEETS_API_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(state)
-            }).catch(err => console.warn('Gagal sinkron ke Google Sheets:', err));
-        }
-
-        function persist() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } catch (err) {
-                console.warn('Gagal menyimpan ke localStorage:', err);
-            }
-            // Debounce 1,5 detik agar input nilai/absensi cepat tidak menembak Google Sheets berkali-kali
-            if (typeof SHEETS_API_URL !== 'undefined' && SHEETS_API_URL) {
-                if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
-                cloudSyncTimer = setTimeout(() => {
-                    syncToSheetsNow();
-                }, 1500);
-            }
-        }
-
-        function getWelcomeMessages() {
-            if (Array.isArray(state.welcomeMessages) && state.welcomeMessages.length > 0) {
-                return state.welcomeMessages;
-            }
-            return [
-                'Halo {nama}, selamat datang kembali! Tetap semangat belajar hari ini ya.',
-                'Hai {nama}, setiap langkah kecilmu hari ini membawa hasil besar di masa depan!',
-                'Selamat datang {nama}! Jangan ragu bertanya kepada guru jika ada materi yang belum dipahami.'
-            ];
-        }
-
-        function speakMuridWelcome(customName) {
-            try {
-                const nama = customName || (currentUser && currentUser.nama) || 'Murid';
-                const msgs = getWelcomeMessages();
-                const template = msgs[Math.floor(Math.random() * msgs.length)] || 'Halo {nama}, semangat belajar!';
-                const text = template.replace(/\{nama\}/gi, nama);
-                toast(text, 'emerald');
-
-                if (state.settings && state.settings.soundEnabled === false) return;
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                    window.speechSynthesis.resume();
-                    const u = new SpeechSynthesisUtterance(text);
-                    u.lang = 'id-ID';
-                    u.rate = 0.98;
-                    window.speechSynthesis.speak(u);
-                }
-            } catch (err) {
-                console.warn('Gagal memutar sapaan murid:', err);
-            }
-        }
-
-        function speakViewerQuote(customName) {
-            try {
-                const nama = customName || (currentUser && currentUser.nama) || 'Tamu';
-                const text = `Selamat datang, ${nama}! Anda masuk dalam mode Hanya Lihat.`;
-                toast(text, 'blue');
-
-                if (state.settings && state.settings.soundEnabled === false) return;
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                    window.speechSynthesis.resume();
-                    const u = new SpeechSynthesisUtterance(text);
-                    u.lang = 'id-ID';
-                    u.rate = 0.98;
-                    window.speechSynthesis.speak(u);
-                }
-            } catch (err) {
-                console.warn('Gagal memutar sapaan viewer:', err);
-            }
-        }
-
-        function renderWelcomeMessages() {
-            const container = document.getElementById('set-welcome-list');
-            if (!container) return;
-            const msgs = getWelcomeMessages();
-            container.innerHTML = msgs.map((msg, idx) => `
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-                    <p class="text-xs text-slate-700">${msg}</p>
-                    <button type="button" onclick="deleteWelcomeMessage(${idx})" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
-                </div>
-            `).join('');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
-
-        function addWelcomeMessage(e) {
-            e.preventDefault();
+        function deleteAccount(userId) {
             if (!requireEdit()) return;
-            const input = document.getElementById('new-welcome-msg');
-            const text = (input?.value || '').trim();
-            if (!text) return;
-            if (!Array.isArray(state.welcomeMessages) || state.welcomeMessages.length === 0) {
-                state.welcomeMessages = [...getWelcomeMessages()];
-            }
-            state.welcomeMessages.push(text);
-            persist();
-            if (input) input.value = '';
-            renderWelcomeMessages();
-            toast('Kata-kata sapaan berhasil ditambahkan!', 'emerald');
-        }
-
-        function deleteWelcomeMessage(idx) {
-            if (!requireEdit()) return;
-            if (!Array.isArray(state.welcomeMessages) || state.welcomeMessages.length === 0) {
-                state.welcomeMessages = [...getWelcomeMessages()];
-            }
-            state.welcomeMessages.splice(idx, 1);
-            persist();
-            renderWelcomeMessages();
-            toast('Kata-kata sapaan dihapus.', 'blue');
-        }
-
-        function renderAccountsList() {
-            const container = document.getElementById('set-accounts-list');
-            if (!container) return;
-            const users = state.users || [];
-            if (users.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-4">Belum ada akun aktif.</p>`;
+            const user = (state.users || []).find(u => u.id === userId);
+            if (!user) return;
+            if (currentUser && currentUser.id === user.id) {
+                toast('Tidak dapat menghapus akun yang sedang aktif.', 'amber');
                 return;
             }
-            const roleMeta = {
-                admin: { label: 'Bisa Edit (Admin)', cls: 'bg-emerald-100 text-emerald-700' },
-                viewer: { label: 'Hanya Lihat', cls: 'bg-amber-100 text-amber-800' },
-                murid: { label: 'Murid (Progres)', cls: 'bg-blue-100 text-blue-700' }
-            };
-            container.innerHTML = users.map(u => {
-                const rm = roleMeta[u.role] || roleMeta.viewer;
-                const isSelf = currentUser && currentUser.id === u.id;
-                return `
-                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <p class="text-xs font-bold text-slate-800 truncate">${u.nama}</p>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${rm.cls}">${rm.label}</span>
-                            </div>
-                            <p class="text-[11px] text-slate-500 mt-1">Username: <strong class="text-slate-700">${u.username}</strong></p>
-                        </div>
-                        <div class="flex items-center gap-1.5 flex-shrink-0">
-                            <button type="button" onclick="editAccountPrompt('${u.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center gap-1" title="Ubah Akun">
-                                <i data-lucide="edit-2" class="w-3 h-3"></i> Ubah
-                            </button>
-                            ${isSelf
-                                ? `<span class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold text-slate-500">Aktif</span>`
-                                : `<button type="button" onclick="deleteAccount('${u.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus Akun">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>`}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            showConfirm('Hapus Akun?', `Hapus akun <strong>${user.nama}</strong> (${user.username})?`, () => {
+                state.users = (state.users || []).filter(u => u.id !== userId);
+                persist();
+                renderAccountsList();
+                toast(`Akun ${user.username} dihapus.`, 'blue');
+            }, 'Ya, Hapus');
         }
 
         let audioCtx = null;
@@ -4073,6 +4234,460 @@
                     if (typeof playMessageRingtone === 'function') playMessageRingtone();
                 }
             });
+        }
+
+        function getKelasList() {
+            if (Array.isArray(state.classes) && state.classes.length > 0) return state.classes;
+            const keys = Object.keys(state.students || {});
+            if (keys.length > 0) return keys.map(name => ({ name, desc: '' }));
+            return [
+                { name: 'VII-A', desc: 'SMP' },
+                { name: 'VII-B', desc: 'SMP' },
+                { name: 'X-A', desc: 'SMA' },
+                { name: 'X-B', desc: 'SMA' }
+            ];
+        }
+
+        function syncAllKelasDropdowns() {
+            const list = getKelasList();
+            const ids = ['murid-kelas-filter', 'nilai-kelas', 'jurnal-kelas', 'portal-kelas'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = list.map(k => `<option value="${k.name}">Kelas ${k.name}</option>`).join('');
+                if (list.some(k => k.name === prev)) {
+                    el.value = prev;
+                } else if (list.length > 0) {
+                    el.value = list[0].name;
+                }
+            });
+        }
+
+        function refreshHeader() {
+            const s = (state && state.settings) || {};
+            const subtitleEl = document.getElementById('header-subtitle');
+            const teacherEl = document.getElementById('header-teacher');
+            const semesterEl = document.getElementById('header-semester');
+            if (subtitleEl) subtitleEl.textContent = s.sekolah || 'SNT 15 Buton Tengah';
+            if (teacherEl) teacherEl.textContent = (currentUser && currentUser.nama) || s.guru || 'Guru';
+            if (semesterEl) semesterEl.textContent = s.semester || '2026/2027';
+
+            const setGuru = document.getElementById('set-guru');
+            const setSekolah = document.getElementById('set-sekolah');
+            const setSemester = document.getElementById('set-semester');
+            if (setGuru && !setGuru.matches(':focus')) setGuru.value = s.guru || '';
+            if (setSekolah && !setSekolah.matches(':focus')) setSekolah.value = s.sekolah || '';
+            if (setSemester && !setSemester.matches(':focus')) setSemester.value = s.semester || '';
+        }
+
+        // --- DASHBOARD ---
+        function renderDashboard() {
+            const now = new Date();
+            const hour = now.getHours();
+            const greetPrefix = hour < 11 ? 'Selamat Pagi' : (hour < 15 ? 'Selamat Siang' : (hour < 18 ? 'Selamat Sore' : 'Selamat Malam'));
+            const nama = (currentUser && currentUser.nama) || (state.settings && state.settings.guru) || 'Guru';
+            const greetEl = document.getElementById('dash-greeting');
+            const todayEl = document.getElementById('dash-today-label');
+            if (greetEl) greetEl.textContent = `${greetPrefix}, ${nama}!`;
+            if (todayEl) todayEl.textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            // Status kalender akademik
+            const calBanner = document.getElementById('dash-cal-status-banner');
+            if (calBanner && typeof getKalStatus === 'function') {
+                const st = getKalStatus(todayISO);
+                if (st.code !== 'HBE' && st.code !== 'KPP') {
+                    calBanner.className = 'rounded-2xl p-4 border bg-amber-50 border-amber-200 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                    calBanner.innerHTML = `<div class="text-xs"><strong>Status Kalender Hari Ini:</strong> ${st.label} (${st.code})${st.reason ? ' — ' + st.reason : ''}</div><button type="button" onclick="switchTab('kalender')" class="px-3 py-1.5 rounded-lg bg-amber-200/70 hover:bg-amber-200 text-amber-900 text-xs font-semibold">Lihat Kalender</button>`;
+                } else {
+                    calBanner.className = 'hidden';
+                    calBanner.innerHTML = '';
+                }
+            }
+
+            // KPI Total Murid & Kelas
+            const kelasList = getKelasList();
+            let totalStudents = 0;
+            kelasList.forEach(k => { totalStudents += ((state.students && state.students[k.name]) || []).length; });
+            const elTotalStudents = document.getElementById('kpi-total-students');
+            const elTotalClasses = document.getElementById('kpi-total-classes');
+            if (elTotalStudents) elTotalStudents.textContent = String(totalStudents);
+            if (elTotalClasses) elTotalClasses.textContent = `Dari ${kelasList.length} kelas aktif`;
+
+            // KPI Progres Materi
+            const allMateri = state.syllabus || [];
+            const doneMateri = allMateri.filter(m => m.done).length;
+            const pctMateri = allMateri.length ? Math.round((doneMateri / allMateri.length) * 100) : 0;
+            const elPct = document.getElementById('kpi-materi-pct');
+            const elSub = document.getElementById('kpi-materi-sub');
+            const elBar = document.getElementById('kpi-materi-bar');
+            if (elPct) elPct.textContent = `${pctMateri}%`;
+            if (elSub) elSub.textContent = `${doneMateri}/${allMateri.length} selesai`;
+            if (elBar) elBar.style.width = `${pctMateri}%`;
+
+            // KPI Peringatan Dini (EWS)
+            const ewsItems = [];
+            Object.entries(state.students || {}).forEach(([kelas, list]) => {
+                (list || []).forEach(s => {
+                    let alpa = 0;
+                    Object.entries(state.attendance || {}).forEach(([k, d]) => {
+                        if (k.startsWith(kelas + '_') && d && d[s.id] === 'A') alpa++;
+                    });
+                    if (alpa >= 2) {
+                        ewsItems.push({ type: 'Alpa', kelas, nama: s.nama, detail: `Alpa ${alpa}x` });
+                    }
+                    getMapelsForKelas(kelas).forEach(mapel => {
+                        const kktp = (state.settings && state.settings.kktp && state.settings.kktp[mapel]) ?? 75;
+                        const g = (state.grades && state.grades[`${kelas}_${mapel}_${s.id}`]) || {};
+                        const vals = [g.f1, g.f2, g.f3, g.f4].filter(v => v !== null && v !== undefined && v !== '');
+                        if (vals.length) {
+                            const avg = Math.round(vals.reduce((a, b) => a + Number(b), 0) / vals.length);
+                            if (avg < kktp) {
+                                ewsItems.push({ type: 'Nilai', kelas, nama: s.nama, detail: `${mapel} rata-rata ${avg} (< KKTP ${kktp})` });
+                            }
+                        }
+                    });
+                });
+            });
+            const elEws = document.getElementById('kpi-ews');
+            if (elEws) elEws.textContent = String(ewsItems.length);
+            const ewsListEl = document.getElementById('dash-ews-list');
+            if (ewsListEl) {
+                ewsListEl.innerHTML = ewsItems.length
+                    ? ewsItems.slice(0, 12).map(it => `
+                        <div class="p-3 rounded-xl border ${it.type === 'Alpa' ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/70 border-amber-200'} flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 truncate">${it.nama} <span class="text-[10px] font-semibold text-slate-500">(${it.kelas})</span></p>
+                                <p class="text-[11px] ${it.type === 'Alpa' ? 'text-rose-700' : 'text-amber-800'}">${it.detail}</p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${it.type === 'Alpa' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${it.type}</span>
+                        </div>
+                    `).join('')
+                    : `<p class="text-xs text-slate-400 text-center py-8">Tidak ada peringatan dini saat ini. Semua murid dalam kondisi baik!</p>`;
+            }
+
+            // Jadwal Hari Ini / Terdekat
+            const hariIndo = now.toLocaleDateString('id-ID', { weekday: 'long' }).toLowerCase();
+            const schedsToday = (state.schedules || []).filter(j => (j.hari || '').toLowerCase() === hariIndo);
+            const displayScheds = schedsToday.length ? schedsToday : (state.schedules || []).slice(0, 5);
+            const elNextClass = document.getElementById('kpi-next-class');
+            const elReminder = document.getElementById('kpi-reminder');
+            if (elNextClass) elNextClass.textContent = displayScheds[0] ? `${displayScheds[0].mapel} (${displayScheds[0].kelas})` : 'Tidak ada jadwal';
+            if (elReminder) elReminder.textContent = String((state.settings && state.settings.reminderMinutes) || 10);
+
+            const schedTitle = document.getElementById('dash-sched-title');
+            if (schedTitle) schedTitle.textContent = schedsToday.length ? `Jadwal Hari Ini (${now.toLocaleDateString('id-ID', { weekday: 'long' })})` : 'Jadwal Mengajar Terdekat';
+
+            const schedListEl = document.getElementById('dash-schedule-list');
+            if (schedListEl) {
+                schedListEl.innerHTML = displayScheds.length
+                    ? displayScheds.map(j => {
+                        const c = mapelColors[j.mapel] || mapelColors.IPS;
+                        return `
+                            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${j.mapel}</span>
+                                        <span class="text-xs font-bold text-slate-800">Kelas ${j.kelas}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">${j.hari}, ${j.mulai} – ${j.selesai} (${j.jp || 2} JP)</p>
+                                </div>
+                                <button type="button" onclick="startKelasFromDash('${j.kelas}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold flex-shrink-0">Mulai Kelas</button>
+                            </div>
+                        `;
+                    }).join('')
+                    : `<p class="text-xs text-slate-400 text-center py-8">Belum ada jadwal mengajar terdaftar.</p>`;
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function startKelasFromDash(kelas) {
+            switchTab('murid');
+            setMuridSubtab('absensi');
+            const sel = document.getElementById('murid-kelas-filter');
+            if (sel && Array.from(sel.options).some(o => o.value === kelas)) {
+                sel.value = kelas;
+                renderAbsensiTable();
+            }
+        }
+
+        // --- EKSPOR CSV ABSENSI ---
+        function exportAbsensiCSV() {
+            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
+            const tanggal = document.getElementById('absensi-tanggal')?.value || todayISO;
+            const list = (state.students && state.students[kelas]) || [];
+            const dayAtt = (state.attendance && state.attendance[`${kelas}_${tanggal}`]) || {};
+            const rows = [['No', 'NIS', 'Nama Lengkap', 'Status']];
+            list.forEach((s, idx) => {
+                rows.push([idx + 1, s.nis || '', `"${s.nama}"`, dayAtt[s.id] || '-']);
+            });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Absensi_${kelas}_${tanggal}.csv`;
+            a.click();
+            toast('File CSV absensi berhasil diunduh!', 'emerald');
+        }
+
+        // --- JURNAL GURU ---
+        function saveJurnal(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const tanggal = document.getElementById('jurnal-tanggal')?.value || todayISO;
+            const pertemuan = parseInt(document.getElementById('jurnal-pertemuan')?.value, 10) || 1;
+            const kelas = document.getElementById('jurnal-kelas')?.value || 'VII-A';
+            const mapel = document.getElementById('jurnal-mapel')?.value || 'IPS';
+            const materi = (document.getElementById('jurnal-materi')?.value || '').trim();
+            const metode = (document.getElementById('jurnal-metode')?.value || '').trim();
+            const guru = (document.getElementById('jurnal-guru')?.value || '').trim();
+            const kendala = (document.getElementById('jurnal-kendala')?.value || '').trim() || 'Tidak ada';
+            if (!materi || !guru) return;
+
+            if (!Array.isArray(state.journals)) state.journals = [];
+            state.journals.unshift({
+                id: 'jr_' + Date.now(),
+                tanggal, pertemuan, kelas, mapel, materi, metode, guru, kendala
+            });
+            persist();
+            e.target.reset();
+            const tglInp = document.getElementById('jurnal-tanggal');
+            if (tglInp) tglInp.value = todayISO;
+            renderJurnal();
+            toast('Jurnal guru berhasil disimpan!', 'emerald');
+        }
+
+        function renderJurnal() {
+            const listEl = document.getElementById('jurnal-list');
+            const badgeEl = document.getElementById('jurnal-count-badge');
+            if (!listEl) return;
+            const tglInp = document.getElementById('jurnal-tanggal');
+            if (tglInp && !tglInp.value) tglInp.value = todayISO;
+
+            const journals = state.journals || [];
+            if (badgeEl) badgeEl.textContent = `${journals.length} Jurnal`;
+            const isAdmin = canEdit();
+
+            if (!journals.length) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Belum ada catatan jurnal guru.</p>`;
+                return;
+            }
+            listEl.innerHTML = journals.map(j => {
+                const c = mapelColors[j.mapel] || mapelColors.Umum;
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${j.mapel}</span>
+                                <span class="text-xs font-bold text-slate-800">Kelas ${j.kelas}</span>
+                                <span class="text-[11px] text-slate-500">• Pertemuan ke-${j.pertemuan || 1} • ${j.tanggal}</span>
+                            </div>
+                            ${isAdmin ? `<button type="button" onclick="deleteJurnal('${j.id}')" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                        </div>
+                        <p class="text-xs font-bold text-slate-900">${j.materi}</p>
+                        ${j.metode ? `<p class="text-[11px] text-slate-600"><strong>Metode:</strong> ${j.metode}</p>` : ''}
+                        <p class="text-xs text-slate-700 leading-relaxed">${j.guru}</p>
+                        ${j.kendala && j.kendala !== 'Tidak ada' ? `<p class="text-[11px] text-rose-600"><strong>Kendala:</strong> ${j.kendala}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function deleteJurnal(id) {
+            if (!requireEdit()) return;
+            showConfirm('Hapus Jurnal?', 'Hapus catatan jurnal mengajar ini?', () => {
+                state.journals = (state.journals || []).filter(j => j.id !== id);
+                persist();
+                renderJurnal();
+                toast('Jurnal berhasil dihapus.', 'blue');
+            }, 'Ya, Hapus');
+        }
+
+        // --- JURNAL MURID ---
+        function saveStudentJournal(e, studentId, kelas) {
+            e.preventDefault();
+            const tanggal = document.getElementById('sj-tanggal')?.value || todayISO;
+            const mapel = document.getElementById('sj-mapel')?.value || 'Umum';
+            const mood = document.getElementById('sj-mood')?.value || 'Senang & Paham';
+            const isi = (document.getElementById('sj-isi')?.value || '').trim();
+            if (!studentId || !isi) return;
+
+            if (!state.studentJournals) state.studentJournals = {};
+            if (!Array.isArray(state.studentJournals[studentId])) state.studentJournals[studentId] = [];
+            state.studentJournals[studentId].unshift({
+                id: 'sj_' + Date.now(),
+                tanggal, mapel, mood, isi, kelas
+            });
+            persist();
+            renderJurnalMuridTab();
+            toast('Jurnal harianmu berhasil disimpan!', 'emerald');
+        }
+
+        function deleteStudentJournal(studentId, journalId) {
+            showConfirm('Hapus Jurnal?', 'Hapus catatan refleksi harian ini?', () => {
+                if (state.studentJournals && Array.isArray(state.studentJournals[studentId])) {
+                    state.studentJournals[studentId] = state.studentJournals[studentId].filter(j => j.id !== journalId);
+                    persist();
+                    renderJurnalMuridTab();
+                    toast('Jurnal dihapus.', 'blue');
+                }
+            }, 'Ya, Hapus');
+        }
+
+        // --- SAPAAN LOGIN ---
+        function speakMuridWelcome(nama) {
+            const list = (state.welcomeMessages && state.welcomeMessages.length)
+                ? state.welcomeMessages
+                : ['Selamat datang, {nama}! Tetap semangat belajar hari ini!'];
+            const template = list[Math.floor(Math.random() * list.length)];
+            const msg = String(template).replace(/\{nama\}/gi, nama || 'Murid');
+            toast(msg, 'emerald');
+        }
+
+        function speakViewerQuote(nama) {
+            toast(`Selamat datang, ${nama || 'Tamu'}! Anda masuk dengan akses Hanya Lihat.`, 'blue');
+        }
+
+        // --- PENGATURAN TAMBAHAN ---
+        function saveReminderSetting() {
+            if (!requireEdit()) return;
+            const val = parseInt(document.getElementById('reminder-minutes')?.value, 10) || 10;
+            state.settings.reminderMinutes = Math.max(1, Math.min(60, val));
+            persist();
+            toast(`Pengingat jadwal diatur ${state.settings.reminderMinutes} menit sebelum kelas.`, 'emerald');
+        }
+
+        function saveSoundSettings() {
+            if (!requireEdit()) return;
+            const enabled = document.getElementById('set-sound-enabled')?.checked !== false;
+            state.settings.soundEnabled = enabled;
+            if (!state.settings.tones) state.settings.tones = {};
+            ['IPS', 'Sejarah', 'Sosiologi'].forEach(m => {
+                const el = document.getElementById(`set-tone-${m}`);
+                if (el) state.settings.tones[m] = el.value;
+            });
+            persist();
+            toast('Pengaturan suara notifikasi disimpan!', 'emerald');
+        }
+
+        function deleteJadwal(id) {
+            if (!requireEdit()) return;
+            showConfirm('Hapus Jadwal?', 'Hapus jadwal mengajar ini?', () => {
+                state.schedules = (state.schedules || []).filter(j => j.id !== id);
+                persist();
+                renderJadwal();
+                toast('Jadwal dihapus.', 'blue');
+            }, 'Ya, Hapus');
+        }
+
+        function editKelas(name, desc) {
+            if (!requireEdit()) return;
+            const oldInp = document.getElementById('edit-kelas-old');
+            const nameInp = document.getElementById('new-kelas-name');
+            const descInp = document.getElementById('new-kelas-desc');
+            const btn = document.getElementById('btn-save-kelas');
+            if (oldInp) oldInp.value = name;
+            if (nameInp) nameInp.value = name;
+            if (descInp) descInp.value = desc || '';
+            if (btn) btn.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan`;
+            nameInp?.focus();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function deleteKelas(name) {
+            if (!requireEdit()) return;
+            showConfirm('Hapus Kelas?', `Hapus <strong>Kelas ${name}</strong> dari daftar kelas aktif?`, () => {
+                state.classes = getKelasList().filter(k => k.name !== name);
+                persist();
+                syncAllKelasDropdowns();
+                renderKelasList();
+                toast(`Kelas ${name} dihapus.`, 'blue');
+            }, 'Ya, Hapus');
+        }
+
+        function renderWelcomeMessages() {
+            const container = document.getElementById('set-welcome-list');
+            if (!container) return;
+            const list = (state.welcomeMessages && state.welcomeMessages.length)
+                ? state.welcomeMessages
+                : ['Halo {nama}, tetap semangat belajar hari ini!'];
+            container.innerHTML = list.map((msg, idx) => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <p class="text-xs text-slate-700">${String(msg).replace(/</g, '&lt;')}</p>
+                    <button type="button" onclick="deleteWelcomeMessage(${idx})" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function addWelcomeMessage(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const inp = document.getElementById('new-welcome-msg');
+            const msg = (inp?.value || '').trim();
+            if (!msg) return;
+            if (!Array.isArray(state.welcomeMessages)) state.welcomeMessages = ['Halo {nama}, tetap semangat belajar hari ini!'];
+            state.welcomeMessages.push(msg);
+            persist();
+            if (inp) inp.value = '';
+            renderWelcomeMessages();
+            toast('Kata sapaan ditambahkan!', 'emerald');
+        }
+
+        function deleteWelcomeMessage(idx) {
+            if (!requireEdit()) return;
+            if (!Array.isArray(state.welcomeMessages)) return;
+            state.welcomeMessages.splice(idx, 1);
+            persist();
+            renderWelcomeMessages();
+            toast('Kata sapaan dihapus.', 'blue');
+        }
+
+        function renderAccountsList() {
+            const container = document.getElementById('set-accounts-list');
+            if (!container) return;
+            const users = state.users || [];
+            const roleBadge = {
+                admin: 'bg-emerald-100 text-emerald-700',
+                viewer: 'bg-amber-100 text-amber-800',
+                murid: 'bg-blue-100 text-blue-700'
+            };
+            container.innerHTML = users.map(u => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 truncate">${u.nama}</p>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <span class="text-[11px] text-slate-500">@${u.username}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${roleBadge[u.role] || roleBadge.viewer}">${u.role}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                        <button type="button" onclick="editAccountPrompt('${u.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-100" title="Ubah Akun">
+                            <i data-lucide="edit-2" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="deleteAccount('${u.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-100" title="Hapus Akun">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function confirmResetData() {
+            if (!requireEdit()) return;
+            showConfirm('Reset Semua Data Lokal?', 'Seluruh data lokal di perangkat ini akan dikembalikan ke pengaturan awal. Lanjutkan?', () => {
+                try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+                state = getDefaultState();
+                persist();
+                syncAllKelasDropdowns();
+                refreshHeader();
+                switchTab('dashboard');
+                toast('Data lokal berhasil direset ke pengaturan awal.', 'blue');
+            }, 'Ya, Reset');
         }
 
         // --- INIT ---
