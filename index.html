@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eduw - SNT 15 Buton Tengah</title>
+    <!-- PWA Support -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Eduw">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%232563eb'/><path d='M96 42L26 76l70 34 56-27v45h14V76L96 42z' fill='white'/></svg>">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -3447,6 +3455,11 @@
             // Cek pengingat jadwal real-time setiap 30 detik
             setInterval(checkRealtimeScheduleReminder, 30000);
             checkRealtimeScheduleReminder();
+
+            // Daftarkan Service Worker agar aplikasi bisa diinstal (PWA)
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW gagal terdaftar:', err));
+            }
         });
     </script>
 </body>

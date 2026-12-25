@@ -1,0 +1,25 @@
+{
+"name": "Eduw - SNT 15 Buton Tengah",
+"short_name": "Eduw",
+"description": "Aplikasi Manajemen Mengajar, Absensi, Jurnal, dan Nilai Murid SNT 15 Buton Tengah.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait-primary",
+"background_color": "#f8fafc",
+"theme_color": "#2563eb",
+"icons": [
+{
+"src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%232563eb'/><path d='M96 42L26 76l70 34 56-27v45h14V76L96 42z' fill='white'/><path d='M52 104v34c0 12 20 22 44 22s44-10 44-22v-34l-44 21-44-21z' fill='%23dbeafe'/></svg>",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+},
+{
+"src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='106' fill='%232563eb'/><path d='M256 112L69 202l187 91 149-72v120h38V202L256 112z' fill='white'/><path d='M139 277v91c0 32 53 59 117 59s117-27 117-59v-91l-117 56-117-56z' fill='%23dbeafe'/></svg>",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
