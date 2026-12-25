@@ -398,6 +398,9 @@
                                     <button type="button" onclick="markAllHadir()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
                                         <i data-lucide="check-check" class="w-4 h-4"></i> Semua Hadir
                                     </button>
+                                    <button type="button" id="btn-reset-absensi" onclick="confirmResetAbsensiPage()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-1.5">
+                                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+                                    </button>
                                     <button type="button" onclick="exportAbsensiCSV()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5">
                                         <i data-lucide="download" class="w-4 h-4"></i> Ekspor CSV
                                     </button>
@@ -614,6 +617,9 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">Tuntas: <span id="nilai-tuntas-count">0</span></span>
                                 <span class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Remedial: <span id="nilai-remedial-count">0</span></span>
+                                <button type="button" id="btn-reset-nilai" onclick="confirmResetNilaiPage()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-1.5">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+                                </button>
                                 <button onclick="exportNilaiCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
                                     <i data-lucide="download" class="w-4 h-4"></i> Ekspor CSV
                                 </button>
@@ -1236,6 +1242,12 @@
             const btnAllHadir = document.querySelector('button[onclick="markAllHadir()"]');
             if (btnAllHadir) btnAllHadir.classList.toggle('hidden', !isAdmin);
 
+            const btnResetAbsensi = document.getElementById('btn-reset-absensi');
+            if (btnResetAbsensi) btnResetAbsensi.classList.toggle('hidden', !isAdmin);
+
+            const btnResetNilai = document.getElementById('btn-reset-nilai');
+            if (btnResetNilai) btnResetNilai.classList.toggle('hidden', !isAdmin);
+
             const btnKelolaJadwal = document.querySelector('#tab-dashboard button[onclick="switchTab(\'pengaturan\')"]');
             if (btnKelolaJadwal) btnKelolaJadwal.classList.toggle('hidden', !isAdmin);
 
@@ -1825,6 +1837,42 @@
             renderMuridDataTable();
         }
 
+        function renderMuridDataTable() {
+            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
+            const list = (state.students && state.students[kelas]) || [];
+            const tbody = document.getElementById('murid-data-tbody');
+            if (!tbody) return;
+            const isAdmin = canEdit();
+            const isViewer = currentUser && currentUser.role === 'viewer';
+
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada data murid pada kelas ${kelas}.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((s, idx) => `
+                <tr>
+                    <td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${isViewer ? '-' : (s.nis || '-')}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-800">${s.nama}</td>
+                    <td class="py-3 px-4 text-center text-xs font-bold text-slate-600">${s.jk || '-'}</td>
+                    <td class="py-3 px-4 text-right">
+                        ${isAdmin ? `
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="editMurid('${s.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit">
+                                    <i data-lucide="edit-2" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="deleteMurid('${s.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        ` : '<span class="text-[11px] text-slate-400">-</span>'}
+                    </td>
+                </tr>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
         function renderAbsensiTable() {
             const kelas = document.getElementById('murid-kelas-filter')?.value || '7A';
             const tgl = document.getElementById('absensi-tanggal')?.value || todayISO;
@@ -1904,19 +1952,24 @@
             toast('Semua murid ditandai Hadir.', 'emerald');
         }
 
-        function renderMuridDataTable() {
+        function confirmResetAbsensiPage() {
+            if (!requireEdit()) return;
             const kelas = document.getElementById('murid-kelas-filter')?.value || '7A';
-            const list = (state.students && state.students[kelas]) || [];
-            const tbody = document.getElementById('murid-data-tbody');
-            if (!tbody) return;
-            const isReadOnly = !canEdit();
-            const isViewer = currentUser && currentUser.role === 'viewer';
-            const thList = tbody.closest('table')?.querySelectorAll('thead th');
-            if (thList && thList.length >= 2) thList[1].classList.toggle('hidden', isViewer);
-            const thAksi = tbody.closest('table')?.querySelector('thead th:last-child');
-            if (thAksi) thAksi.classList.toggle('hidden', isReadOnly);
-            tbody.innerHTML = list.map((s, idx) => `<tr><td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td>${isViewer ? '' : `<td class="py-3 px-4 text-xs font-mono text-slate-600">${s.nis || '-'}</td>`}<td class="py-3 px-4 text-xs font-semibold text-slate-800">${s.nama}</td><td class="py-3 px-4 text-center text-xs">${s.jk || '-'}</td>${isReadOnly ? '' : `<td class="py-3 px-4 text-right"><button onclick="editMurid('${s.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button><button onclick="deleteMurid('${s.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>`}</tr>`).join('');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            const tgl = document.getElementById('absensi-tanggal')?.value || todayISO;
+            showConfirm(
+                'Reset Absensi Halaman Ini?',
+                `Hapus semua data absensi <strong>Kelas ${kelas}</strong> pada tanggal <strong>${tgl}</strong>?`,
+                () => {
+                    const key = `${kelas}_${tgl}`;
+                    if (state.attendance && state.attendance[key]) {
+                        delete state.attendance[key];
+                    }
+                    persist();
+                    renderAbsensiTable();
+                    toast(`Absensi Kelas ${kelas} (${tgl}) berhasil direset.`, 'blue');
+                },
+                'Ya, Reset'
+            );
         }
 
         function saveMurid(e) {
@@ -2172,7 +2225,7 @@
                 sel.value = tpList.length ? String(tpList[0].idx) : 'all';
             }
             const infoEl = document.getElementById('nilai-tp-count-info');
-            if (infoEl) infoEl.textContent = `${tpList.length} TP Aktif (${mapel}) • masing-masing F1–F4`;
+            if (infoEl) infoEl.textContent = `${tpList.length} TP Aktif (${mapel}) • masing-masing F1–F4 & STP`;
             return tpList;
         }
         function renderNilaiTable() {
@@ -2194,13 +2247,14 @@
             const thead = document.getElementById('nilai-thead');
             if (thead) {
                 const topTpHeaders = visibleTPs.map(tp =>
-                    `<th colspan="4" title="${tp.title}" class="py-2 px-2 text-center border-l border-slate-200 bg-blue-50/70 text-blue-800">${tp.label}</th>`
+                    `<th colspan="5" title="${tp.title}" class="py-2 px-2 text-center border-l border-slate-200 bg-blue-50/70 text-blue-800">${tp.label}</th>`
                 ).join('');
                 const subFHeaders = visibleTPs.map(() =>
                     `<th class="py-2 px-1 text-center w-14 border-l border-slate-200">F1</th>` +
                     `<th class="py-2 px-1 text-center w-14">F2</th>` +
                     `<th class="py-2 px-1 text-center w-14">F3</th>` +
-                    `<th class="py-2 px-1 text-center w-14">F4</th>`
+                    `<th class="py-2 px-1 text-center w-14">F4</th>` +
+                    `<th class="py-2 px-1 text-center w-14 bg-indigo-50/70 text-indigo-700" title="Sumatif per TP">STP</th>`
                 ).join('');
                 thead.innerHTML = `
                     <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
@@ -2231,14 +2285,15 @@
                 const tpCells = visibleTPs.map(tp => {
                     const tpKey = `${kelas}_${mapel}_${s.id}_tp${tp.idx}`;
                     const tg = state.tpGrades[tpKey] || {};
-                    return ['f1', 'f2', 'f3', 'f4'].map((f, fIdx) => {
+                    return ['f1', 'f2', 'f3', 'f4', 'stp'].map((f, fIdx) => {
                         const val = tg[f];
                         if (typeof val === 'number' && !isNaN(val)) allTpVals.push(val);
                         const borderCls = fIdx === 0 ? 'border-l border-slate-100' : '';
+                        const stpBg = f === 'stp' ? 'bg-indigo-50/40' : '';
                         const cell = isReadOnly
-                            ? `<span class="inline-block w-12 px-1 py-1 rounded-lg bg-slate-50 border border-slate-100 text-center text-xs font-semibold text-slate-700">${val ?? '-'}</span>`
-                            : `<input type="number" min="0" max="100" value="${val ?? ''}" placeholder="-" onchange="updateTPGrade('${tpKey}','${f}',this.value)" class="w-12 px-1 py-1 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs font-semibold">`;
-                        return `<td class="py-2 px-1 text-center ${borderCls}">${cell}</td>`;
+                            ? `<span class="inline-block w-12 px-1 py-1 rounded-lg ${f === 'stp' ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'bg-slate-50 border-slate-100 text-slate-700'} border text-center text-xs font-semibold">${val ?? '-'}</span>`
+                            : `<input type="number" min="0" max="100" value="${val ?? ''}" placeholder="-" onchange="updateTPGrade('${tpKey}','${f}',this.value)" class="w-12 px-1 py-1 rounded-lg border ${f === 'stp' ? 'border-indigo-200 bg-indigo-50 text-indigo-800' : 'border-slate-200 bg-slate-50'} text-center text-xs font-semibold">`;
+                        return `<td class="py-2 px-1 text-center ${borderCls} ${stpBg}">${cell}</td>`;
                     }).join('');
                 }).join('');
 
@@ -2247,7 +2302,7 @@
                 tpList.forEach(tp => {
                     const tpKey = `${kelas}_${mapel}_${s.id}_tp${tp.idx}`;
                     const tg = state.tpGrades[tpKey] || {};
-                    ['f1', 'f2', 'f3', 'f4'].forEach(f => {
+                    ['f1', 'f2', 'f3', 'f4', 'stp'].forEach(f => {
                         if (typeof tg[f] === 'number' && !isNaN(tg[f])) fullTpVals.push(tg[f]);
                     });
                 });
@@ -2299,7 +2354,7 @@
             const tpList = getTPListForMapel(mapel);
             const headers = ['No', 'Nama Murid'];
             tpList.forEach(tp => {
-                headers.push(`${tp.label} F1`, `${tp.label} F2`, `${tp.label} F3`, `${tp.label} F4`);
+                headers.push(`${tp.label} F1`, `${tp.label} F2`, `${tp.label} F3`, `${tp.label} F4`, `${tp.label} STP`);
             });
             headers.push('SAS');
             const rows = [headers];
@@ -2307,7 +2362,7 @@
                 const row = [i + 1, s.nama];
                 tpList.forEach(tp => {
                     const tg = (state.tpGrades && state.tpGrades[`${kelas}_${mapel}_${s.id}_tp${tp.idx}`]) || {};
-                    row.push(tg.f1 ?? '', tg.f2 ?? '', tg.f3 ?? '', tg.f4 ?? '');
+                    row.push(tg.f1 ?? '', tg.f2 ?? '', tg.f3 ?? '', tg.f4 ?? '', tg.stp ?? '');
                 });
                 const g = (state.grades && state.grades[`${kelas}_${mapel}_${s.id}`]) || {};
                 row.push(g.sas ?? '');
@@ -2316,27 +2371,33 @@
             downloadCSV(`nilai_${kelas}_${mapel}.csv`, rows);
         }
 
-        // --- PORTAL MURID ---
-        let portalNilaiChart = null;
-        let portalAbsenChart = null;
-
-        function speakMuridWelcome(nama) {
-            try {
-                if (state.settings && state.settings.soundEnabled === false) return;
-                if (!('speechSynthesis' in window)) return;
-                const msgs = getWelcomeMessages();
-                const template = msgs[Math.floor(Math.random() * msgs.length)] || 'Halo {nama}, selamat datang!';
-                const text = template.replace(/\{nama\}/g, nama || 'Murid');
-                window.speechSynthesis.cancel();
-                window.speechSynthesis.resume();
-                const u = new SpeechSynthesisUtterance(text);
-                u.lang = 'id-ID';
-                u.rate = 0.96;
-                window.speechSynthesis.speak(u);
-                toast(text, 'emerald');
-            } catch (err) {
-                console.warn('Gagal memutar suara sapaan murid:', err);
-            }
+        function confirmResetNilaiPage() {
+            if (!requireEdit()) return;
+            const kelas = document.getElementById('nilai-kelas')?.value || 'VII-A';
+            const mapel = document.getElementById('nilai-mapel')?.value || getMapelsForKelas(kelas)[0];
+            showConfirm(
+                'Reset Nilai Halaman Ini?',
+                `Kosongkan semua nilai (F1–F4, STP, dan SAS) untuk <strong>Kelas ${kelas}</strong> mata pelajaran <strong>${mapel}</strong>?`,
+                () => {
+                    const students = (state.students && state.students[kelas]) || [];
+                    const tpList = getTPListForMapel(mapel);
+                    students.forEach(s => {
+                        const baseKey = `${kelas}_${mapel}_${s.id}`;
+                        if (state.grades && state.grades[baseKey]) {
+                            state.grades[baseKey] = { f1: null, f2: null, f3: null, f4: null, sas: null };
+                        }
+                        if (state.tpGrades) {
+                            tpList.forEach(tp => {
+                                delete state.tpGrades[`${kelas}_${mapel}_${s.id}_tp${tp.idx}`];
+                            });
+                        }
+                    });
+                    persist();
+                    renderNilaiTable();
+                    toast(`Nilai Kelas ${kelas} (${mapel}) berhasil direset.`, 'blue');
+                },
+                'Ya, Reset'
+            );
         }
 
         function syncPortalMuridList() {
@@ -2373,6 +2434,9 @@
                 }
             }
         }
+
+        let portalNilaiChart = null;
+        let portalAbsenChart = null;
 
         function renderPortalMurid() {
             const container = document.getElementById('portal-murid-content');
@@ -3075,6 +3139,28 @@
                 'Hai {nama}, setiap langkah kecilmu hari ini membawa hasil besar di masa depan!',
                 'Selamat datang {nama}! Jangan ragu bertanya kepada guru jika ada materi yang belum dipahami.'
             ];
+        }
+
+        function speakMuridWelcome(customName) {
+            try {
+                const nama = customName || (currentUser && currentUser.nama) || 'Murid';
+                const msgs = getWelcomeMessages();
+                const template = msgs[Math.floor(Math.random() * msgs.length)] || 'Halo {nama}, semangat belajar!';
+                const text = template.replace(/\{nama\}/gi, nama);
+                toast(text, 'emerald');
+
+                if (state.settings && state.settings.soundEnabled === false) return;
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.resume();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'id-ID';
+                    u.rate = 0.98;
+                    window.speechSynthesis.speak(u);
+                }
+            } catch (err) {
+                console.warn('Gagal memutar sapaan murid:', err);
+            }
         }
 
         function renderWelcomeMessages() {
