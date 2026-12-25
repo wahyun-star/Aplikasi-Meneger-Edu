@@ -1440,7 +1440,8 @@
             const kelas = kelasSel.value;
             const list = (state.students && state.students[kelas]) || [];
             const prev = muridSel.value;
-            muridSel.innerHTML = list.map(s => `<option value="${s.id}">${s.nama} (${s.nis || '-'})</option>`).join('');
+            const hideNis = currentUser && currentUser.role === 'viewer';
+            muridSel.innerHTML = list.map(s => `<option value="${s.id}">${hideNis ? s.nama : `${s.nama} (${s.nis || '-'})`}</option>`).join('');
             if (isMuridLocked) {
                 muridSel.value = currentUser.studentId;
             } else if (list.some(s => s.id === prev)) {
@@ -1944,6 +1945,7 @@
             const tbody = document.getElementById('absensi-tbody');
             if (!tbody) return;
 
+            const isViewer = currentUser && currentUser.role === 'viewer';
             const rekap = { H: 0, S: 0, I: 0, A: 0, T: 0 };
             tbody.innerHTML = list.map((s, idx) => {
                 const st = dayObj[s.id] || '';
@@ -1963,7 +1965,7 @@
                     };
                     return `<button type="button" onclick="setAbsensi('${s.id}','${code}')" class="w-8 h-8 rounded-lg text-xs font-bold transition-colors ${styles[code]}">${code}</button>`;
                 }).join(' ');
-                return `<tr><td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td><td class="py-3 px-4"><p class="font-semibold text-slate-800 text-xs">${s.nama}</p><p class="text-[10px] text-slate-400">NIS: ${s.nis || '-'}</p></td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-1">${btns}</div></td><td class="py-3 px-4 text-center text-xs font-bold ${totalA >= 2 ? 'text-rose-600' : 'text-slate-600'}">${totalA}</td></tr>`;
+                return `<tr><td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td><td class="py-3 px-4"><p class="font-semibold text-slate-800 text-xs">${s.nama}</p>${isViewer ? '' : `<p class="text-[10px] text-slate-400">NIS: ${s.nis || '-'}</p>`}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-1">${btns}</div></td><td class="py-3 px-4 text-center text-xs font-bold ${totalA >= 2 ? 'text-rose-600' : 'text-slate-600'}">${totalA}</td></tr>`;
             }).join('');
 
             ['H', 'S', 'I', 'A', 'T'].forEach(c => {
@@ -2006,7 +2008,13 @@
             const list = (state.students && state.students[kelas]) || [];
             const tbody = document.getElementById('murid-data-tbody');
             if (!tbody) return;
-            tbody.innerHTML = list.map((s, idx) => `<tr><td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td><td class="py-3 px-4 text-xs font-mono text-slate-600">${s.nis || '-'}</td><td class="py-3 px-4 text-xs font-semibold text-slate-800">${s.nama}</td><td class="py-3 px-4 text-center text-xs">${s.jk || '-'}</td><td class="py-3 px-4 text-right"><button onclick="editMurid('${s.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button><button onclick="deleteMurid('${s.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('');
+            const isReadOnly = !canEdit();
+            const isViewer = currentUser && currentUser.role === 'viewer';
+            const thList = tbody.closest('table')?.querySelectorAll('thead th');
+            if (thList && thList.length >= 2) thList[1].classList.toggle('hidden', isViewer);
+            const thAksi = tbody.closest('table')?.querySelector('thead th:last-child');
+            if (thAksi) thAksi.classList.toggle('hidden', isReadOnly);
+            tbody.innerHTML = list.map((s, idx) => `<tr><td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td>${isViewer ? '' : `<td class="py-3 px-4 text-xs font-mono text-slate-600">${s.nis || '-'}</td>`}<td class="py-3 px-4 text-xs font-semibold text-slate-800">${s.nama}</td><td class="py-3 px-4 text-center text-xs">${s.jk || '-'}</td>${isReadOnly ? '' : `<td class="py-3 px-4 text-right"><button onclick="editMurid('${s.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button><button onclick="deleteMurid('${s.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>`}</tr>`).join('');
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
@@ -2104,6 +2112,7 @@
 
             const grid = document.getElementById('materi-grid');
             if (!grid) return;
+            const isReadOnly = !canEdit();
             const mapelOrder = currentMateriFilter === 'all' ? ['IPS', 'Sejarah', 'Sosiologi'] : [currentMateriFilter];
             grid.innerHTML = mapelOrder.map(mapel => {
                 const items = syl.filter(m => m.mapel === mapel);
@@ -2115,8 +2124,8 @@
                 const listHtml = items.length ? items.map(m => `
                     <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-white transition-colors space-y-1.5">
                         <div class="flex items-start justify-between gap-2">
-                            <label class="flex items-start gap-2.5 cursor-pointer flex-1">
-                                <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleMateriDone('${m.id}')" class="mt-0.5 w-4 h-4 accent-emerald-600 rounded">
+                            <label class="flex items-start gap-2.5 ${isReadOnly ? 'cursor-default' : 'cursor-pointer'} flex-1">
+                                <input type="checkbox" ${m.done ? 'checked' : ''} ${isReadOnly ? 'disabled' : `onchange="toggleMateriDone('${m.id}')"`} class="mt-0.5 w-4 h-4 accent-emerald-600 rounded ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}">
                                 <div class="min-w-0">
                                     <p class="text-[10px] font-semibold text-slate-400 truncate">${m.bab}</p>
                                     <h5 class="text-xs font-bold ${m.done ? 'line-through text-slate-400' : 'text-slate-800'}">${m.sub}</h5>
@@ -2125,9 +2134,9 @@
                             </label>
                             <div class="flex items-center gap-1 flex-shrink-0">
                                 <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-600">${m.jp || 2} JP</span>
-                                <button onclick="deleteMateri('${m.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus">
+                                ${isReadOnly ? '' : `<button onclick="deleteMateri('${m.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
+                                </button>`}
                             </div>
                         </div>
                     </div>
