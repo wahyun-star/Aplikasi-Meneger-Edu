@@ -22,6 +22,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js for Portal Murid Graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS for Excel Import/Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -43,15 +45,15 @@
         }
         .toast-slide { animation: toastSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
         @keyframes toastSlide {
-            from { opacity: 0; transform: translateX(20px); }
-            to { opacity: 1; transform: translateX(0); }
+            from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+    <!-- Toast Notification Container (Tengah Atas) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 max-w-md w-full px-4 pointer-events-none"></div>
 
     <!-- Custom Modal Container (No alert/confirm) -->
     <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -461,17 +463,39 @@
                                             <button type="button" onclick="resetMuridForm()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
                                         </div>
                                     </form>
+                                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                                        <p class="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                            Impor dari File Excel
+                                        </p>
+                                        <p class="text-[10px] text-slate-400">Format kolom: <strong>NIS/NISN</strong>, <strong>Nama Lengkap</strong>, <strong>JK</strong> (L/P).</p>
+                                        <div class="flex flex-wrap gap-2">
+                                            <label class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Pilih Excel
+                                                <input type="file" accept=".xlsx,.xls,.csv" onchange="importMuridFromExcel(event)" class="hidden">
+                                            </label>
+                                            <button type="button" onclick="downloadMuridTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1" title="Unduh Template Excel">
+                                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Template
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <div class="lg:col-span-8">
                                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                                        <div>
+                                            <h4 class="font-bold text-slate-900 text-sm">Daftar Murid</h4>
+                                            <p class="text-[11px] text-slate-500">Data murid pada kelas yang sedang dipilih</p>
+                                        </div>
+                                    </div>
                                     <div class="overflow-x-auto">
                                         <table class="w-full text-left border-collapse">
                                             <thead>
                                                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
                                                     <th class="py-3 px-4 w-12">No</th>
                                                     <th class="py-3 px-4 w-32">NIS / NISN</th>
-                                                    <th class="py-3 px-4 min-w-[180px]">Nama Lengkap</th>
+                                                    <th class="py-3 px-4 min-w-[200px]">Nama Lengkap</th>
                                                     <th class="py-3 px-4 text-center w-16">JK</th>
                                                     <th class="py-3 px-4 text-right w-24">Aksi</th>
                                                 </tr>
@@ -497,11 +521,11 @@
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Mata Pelajaran</label>
-                                        <select id="nilai-mapel" onchange="renderNilaiTable()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800"></select>
+                                        <select id="nilai-mapel" onchange="syncNilaiTPFilter(); renderNilaiTable()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800"></select>
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Filter TP</label>
-                                        <select id="nilai-tp-filter" onchange="renderNilaiTable()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800"></select>
+                                        <select id="nilai-tp-filter" onchange="renderNilaiTable()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 max-w-[240px]"></select>
                                     </div>
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">KKTP</label>
@@ -1295,7 +1319,18 @@
                 if (isMurid) {
                     btn.classList.toggle('hidden', !['portal-murid', 'kalender', 'diskusi-kelas'].includes(nav));
                 } else if (isViewer) {
-                    btn.classList.toggle('hidden', nav === 'pengaturan');
+                    btn.classList.toggle('hidden', ['pengaturan', 'diskusi-kelas', 'jurnal'].includes(nav));
+                } else {
+                    btn.classList.remove('hidden');
+                }
+            });
+
+            document.querySelectorAll('.mnav-btn').forEach(btn => {
+                const nav = btn.dataset.mnav;
+                if (isMurid) {
+                    btn.classList.toggle('hidden', !['portal-murid', 'kalender', 'diskusi-kelas'].includes(nav));
+                } else if (isViewer) {
+                    btn.classList.toggle('hidden', ['pengaturan', 'diskusi-kelas', 'jurnal'].includes(nav));
                 } else {
                     btn.classList.remove('hidden');
                 }
@@ -1536,9 +1571,9 @@
             if (isMurid && !['portal-murid', 'kalender', 'jurnal-murid', 'diskusi-kelas'].includes(tabName)) {
                 tabName = 'portal-murid';
             }
-            if (isViewer && tabName === 'pengaturan') {
+            if (isViewer && ['pengaturan', 'diskusi-kelas', 'jurnal'].includes(tabName)) {
                 tabName = 'dashboard';
-                toast('Akun Tamu / Pengawas tidak memiliki akses ke menu Pengaturan.', 'amber');
+                toast('Akun Tamu / Pengawas tidak memiliki akses ke menu ini.', 'amber');
             }
 
             document.querySelectorAll('.tab-content').forEach(sec => {
@@ -1573,10 +1608,10 @@
                 });
             } else if (isViewer) {
                 document.querySelectorAll('.nav-btn').forEach(btn => {
-                    btn.classList.toggle('hidden', btn.dataset.nav === 'pengaturan');
+                    btn.classList.toggle('hidden', ['pengaturan', 'diskusi-kelas', 'jurnal'].includes(btn.dataset.nav));
                 });
                 document.querySelectorAll('.mnav-btn').forEach(btn => {
-                    btn.classList.toggle('hidden', btn.dataset.mnav === 'pengaturan');
+                    btn.classList.toggle('hidden', ['pengaturan', 'diskusi-kelas', 'jurnal'].includes(btn.dataset.mnav));
                 });
             }
 
@@ -1932,13 +1967,50 @@
         function getTPListForMapel(mapel) {
             const list = (state.syllabus || [])
                 .filter(m => m.mapel === mapel && m.tp)
-                .map((m, idx) => ({ code: `tp${idx + 1}`, label: `TP ${idx + 1}` }));
+                .map((m, idx) => {
+                    const tpMatch = String(m.tp || '').match(/TP\s*(\d+)/i);
+                    const num = tpMatch ? tpMatch[1] : (idx + 1);
+                    const cleanDesc = String(m.tp || '').replace(/^TP\s*\d*\s*[:\-]?\s*/i, '').trim();
+                    const shortDesc = cleanDesc.length > 35 ? cleanDesc.slice(0, 35) + '…' : cleanDesc;
+                    return {
+                        code: `tp${num}`,
+                        label: shortDesc ? `TP ${num}: ${shortDesc}` : `TP ${num}`
+                    };
+                });
             if (list.length > 0) return list;
             return [
                 { code: 'tp1', label: 'TP 1' },
                 { code: 'tp2', label: 'TP 2' },
                 { code: 'tp3', label: 'TP 3' }
             ];
+        }
+
+        function syncNilaiTPFilter() {
+            const mapelSel = document.getElementById('nilai-mapel');
+            const tpSel = document.getElementById('nilai-tp-filter');
+            if (!tpSel) return;
+            const activeMapel = (mapelSel && mapelSel.value) || 'IPS';
+            const tps = getTPListForMapel(activeMapel);
+            const prevTp = tpSel.value;
+            tpSel.innerHTML = `<option value="all">Semua TP</option>` + tps.map(t => `<option value="${t.code}">${t.label}</option>`).join('');
+            if (prevTp === 'all' || tps.some(t => t.code === prevTp)) {
+                tpSel.value = prevTp;
+            } else {
+                tpSel.value = 'all';
+            }
+        }
+
+        function syncNilaiMapelOptions() {
+            const kelas = document.getElementById('nilai-kelas')?.value || 'VII-A';
+            const mapelSel = document.getElementById('nilai-mapel');
+            if (!mapelSel) return;
+
+            const mapels = getMapelsForKelas(kelas);
+            const prevMapel = mapelSel.value;
+            mapelSel.innerHTML = mapels.map(m => `<option value="${m}">${m}</option>`).join('');
+            if (mapels.includes(prevMapel)) mapelSel.value = prevMapel;
+
+            syncNilaiTPFilter();
         }
 
         function syncNilaiMapelOptions() {
@@ -2011,14 +2083,13 @@
                     </tr>
                 `;
             } else {
+                const tpHeaders = tps.map(t => `<th class="py-3 px-2 text-center w-20">${t.code.toUpperCase()}</th>`).join('');
                 thead.innerHTML = `
                     <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
                         <th class="py-3 px-4 w-12">No</th>
                         <th class="py-3 px-4 min-w-[200px]">Nama Murid</th>
-                        <th class="py-3 px-2 text-center w-20">F1</th>
-                        <th class="py-3 px-2 text-center w-20">F2</th>
-                        <th class="py-3 px-2 text-center w-20">F3</th>
-                        <th class="py-3 px-2 text-center w-20">F4</th>
+                        ${tpHeaders}
+                        <th class="py-3 px-2 text-center w-20">Rata TP</th>
                         <th class="py-3 px-2 text-center w-20">SAS</th>
                         <th class="py-3 px-3 text-center w-24">Nilai Akhir</th>
                         <th class="py-3 px-3 text-center w-24">Status</th>
@@ -2027,7 +2098,7 @@
             }
 
             if (!list.length) {
-                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-slate-400">Belum ada data murid pada kelas ${kelas}.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${tpFilter !== 'all' ? 8 : (tps.length + 6)}" class="py-8 text-center text-xs text-slate-400">Belum ada data murid pada kelas ${kelas}.</td></tr>`;
                 document.getElementById('nilai-tuntas-count').textContent = '0';
                 document.getElementById('nilai-remedial-count').textContent = '0';
                 return;
@@ -2066,8 +2137,23 @@
                 } else {
                     const key = `${kelas}_${mapel}_${s.id}`;
                     const g = (state.grades && state.grades[key]) || {};
-                    const vals = [g.f1, g.f2, g.f3, g.f4].filter(v => v !== null && v !== undefined && v !== '');
-                    const avgTP = vals.length ? (vals.reduce((a, b) => a + Number(b), 0) / vals.length) : null;
+                    const tpAvgs = [];
+                    const tpCells = tps.map(t => {
+                        const tpKey = `${kelas}_${mapel}_${s.id}_${t.code}`;
+                        const tg = (state.tpGrades && state.tpGrades[tpKey]) || {};
+                        const tVals = [tg.f1, tg.f2, tg.f3, tg.f4].filter(v => v !== null && v !== undefined && v !== '');
+                        const tAvg = tVals.length ? Math.round(tVals.reduce((a, b) => a + Number(b), 0) / tVals.length) : null;
+                        if (tAvg !== null) tpAvgs.push(tAvg);
+                        return `<td class="py-2.5 px-2 text-center text-xs font-semibold ${tAvg === null ? 'text-slate-400' : (tAvg >= kktp ? 'text-emerald-700' : 'text-rose-600')}">${tAvg !== null ? tAvg : '-'}</td>`;
+                    }).join('');
+
+                    // Hitung rata-rata TP dari semua TP; fallback ke f1-f4 lama jika tpGrades masih kosong
+                    let avgTP = tpAvgs.length ? (tpAvgs.reduce((a, b) => a + b, 0) / tpAvgs.length) : null;
+                    if (avgTP === null) {
+                        const oldVals = [g.f1, g.f2, g.f3, g.f4].filter(v => v !== null && v !== undefined && v !== '');
+                        if (oldVals.length) avgTP = oldVals.reduce((a, b) => a + Number(b), 0) / oldVals.length;
+                    }
+
                     const sas = (g.sas !== null && g.sas !== undefined && g.sas !== '') ? Number(g.sas) : null;
                     let finalScore = null;
                     if (avgTP !== null && sas !== null) finalScore = Math.round(avgTP * ((bobot.tp || 70) / 100) + sas * ((bobot.sas || 30) / 100));
@@ -2081,17 +2167,15 @@
                             ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Tuntas</span>`
                             : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Remedial</span>`);
 
-                    const makeInput = (field) => `<input type="number" min="0" max="100" value="${g[field] ?? ''}" ${isAdmin ? `onchange="updateGrade('${kelas}','${mapel}','${s.id}','${field}',this.value)"` : 'disabled'} class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-center text-xs font-semibold ${isAdmin ? 'bg-white focus:ring-2 focus:ring-blue-500' : 'bg-slate-50 text-slate-500'}">`;
+                    const sasInput = `<input type="number" min="0" max="100" value="${g.sas ?? ''}" ${isAdmin ? `onchange="updateGrade('${kelas}','${mapel}','${s.id}','sas',this.value)"` : 'disabled'} class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-center text-xs font-semibold ${isAdmin ? 'bg-white focus:ring-2 focus:ring-blue-500' : 'bg-slate-50 text-slate-500'}">`;
 
                     return `
                         <tr>
                             <td class="py-2.5 px-4 text-xs text-slate-500">${idx + 1}</td>
                             <td class="py-2.5 px-4 text-xs font-semibold text-slate-800">${s.nama}</td>
-                            <td class="py-2.5 px-2 text-center">${makeInput('f1')}</td>
-                            <td class="py-2.5 px-2 text-center">${makeInput('f2')}</td>
-                            <td class="py-2.5 px-2 text-center">${makeInput('f3')}</td>
-                            <td class="py-2.5 px-2 text-center">${makeInput('f4')}</td>
-                            <td class="py-2.5 px-2 text-center">${makeInput('sas')}</td>
+                            ${tpCells}
+                            <td class="py-2.5 px-2 text-center text-xs font-bold text-slate-700">${avgTP !== null ? Math.round(avgTP) : '-'}</td>
+                            <td class="py-2.5 px-2 text-center">${sasInput}</td>
                             <td class="py-2.5 px-3 text-center text-xs font-extrabold text-slate-900">${finalScore !== null ? finalScore : '-'}</td>
                             <td class="py-2.5 px-3 text-center">${statusBadge}</td>
                         </tr>
@@ -2183,72 +2267,60 @@
             if (warnEl && typeof getKalStatus === 'function') {
                 const st = getKalStatus(tanggal);
                 if (st.code !== 'HBE' && st.code !== 'KPP') {
-                    warnEl.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold';
-                    warnEl.textContent = `Catatan Kalender: ${tanggal} bukan Hari Belajar Efektif (${st.label}).`;
+                    warnEl.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs';
+                    warnEl.innerHTML = `<strong>Perhatian:</strong> Tanggal ${tanggal} berstatus <strong>${st.label}</strong> (${st.code}).`;
                 } else {
                     warnEl.className = 'hidden';
-                    warnEl.textContent = '';
+                    warnEl.innerHTML = '';
                 }
             }
 
-            const key = `${kelas}_${tanggal}`;
-            const dayObj = (state.attendance && state.attendance[key]) || {};
-            const counts = { H: 0, S: 0, I: 0, A: 0, T: 0 };
-            const isAdmin = canEdit();
-
             if (!list.length) {
                 tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs text-slate-400">Belum ada data murid pada kelas ${kelas}.</td></tr>`;
-                ['H', 'S', 'I', 'A', 'T'].forEach(k => {
-                    const el = document.getElementById(`rekap-${k}`);
-                    if (el) el.textContent = '0';
-                });
                 return;
             }
 
-            const statusStyles = {
-                H: { active: 'bg-emerald-600 text-white border-emerald-600', idle: 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50' },
-                S: { active: 'bg-amber-500 text-white border-amber-500', idle: 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50' },
-                I: { active: 'bg-blue-600 text-white border-blue-600', idle: 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50' },
-                A: { active: 'bg-rose-600 text-white border-rose-600', idle: 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50' },
-                T: { active: 'bg-purple-600 text-white border-purple-600', idle: 'bg-white text-purple-700 border-purple-200 hover:bg-purple-50' }
-            };
+            const key = `${kelas}_${tanggal}`;
+            const dayAtt = (state.attendance && state.attendance[key]) || {};
+            const isAdmin = canEdit();
+            const counts = { H: 0, S: 0, I: 0, A: 0, T: 0 };
 
             tbody.innerHTML = list.map((s, idx) => {
-                const cur = dayObj[s.id] || '';
-                if (counts[cur] !== undefined) counts[cur]++;
-
+                const st = dayAtt[s.id] || '';
+                if (counts[st] !== undefined) counts[st]++;
                 let totalAlpa = 0;
                 Object.entries(state.attendance || {}).forEach(([k, d]) => {
                     if (k.startsWith(kelas + '_') && d && d[s.id] === 'A') totalAlpa++;
                 });
-
-                const btns = ['H', 'S', 'I', 'A', 'T'].map(code => {
-                    const cls = cur === code ? statusStyles[code].active : statusStyles[code].idle;
-                    return `<button type="button" ${isAdmin ? `onclick="setAbsensi('${s.id}', '${code}')"` : 'disabled'} class="w-8 h-8 rounded-lg border text-xs font-bold transition-colors ${cls} ${isAdmin ? '' : 'opacity-75 cursor-not-allowed'}">${code}</button>`;
+                const opts = ['H', 'S', 'I', 'A', 'T'].map(code => {
+                    const active = st === code;
+                    const clsMap = {
+                        H: active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200',
+                        S: active ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-700 border-amber-200',
+                        I: active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-200',
+                        A: active ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200',
+                        T: active ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-purple-700 border-purple-200'
+                    };
+                    return `<button type="button" ${isAdmin ? `onclick="setAttendance('${kelas}','${tanggal}','${s.id}','${code}')"` : 'disabled'} class="w-8 h-8 rounded-lg border text-xs font-bold transition-colors ${clsMap[code]} ${isAdmin ? '' : 'opacity-70 cursor-not-allowed'}">${code}</button>`;
                 }).join('');
-
                 return `
                     <tr>
-                        <td class="py-3 px-4 text-xs text-slate-500">${idx + 1}</td>
-                        <td class="py-3 px-4 text-xs font-semibold text-slate-800">${s.nama}</td>
-                        <td class="py-3 px-4 text-center"><div class="inline-flex items-center gap-1.5">${btns}</div></td>
-                        <td class="py-3 px-4 text-center">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${totalAlpa >= 2 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">${totalAlpa}</span>
-                        </td>
+                        <td class="py-2.5 px-4 text-xs text-slate-500">${idx + 1}</td>
+                        <td class="py-2.5 px-4 text-xs font-semibold text-slate-800">${s.nama}</td>
+                        <td class="py-2.5 px-4 text-center"><div class="inline-flex items-center gap-1.5">${opts}</div></td>
+                        <td class="py-2.5 px-4 text-center text-xs font-bold ${totalAlpa >= 2 ? 'text-rose-600' : 'text-slate-600'}">${totalAlpa}</td>
                     </tr>
                 `;
             }).join('');
 
-            ['H', 'S', 'I', 'A', 'T'].forEach(k => {
-                const el = document.getElementById(`rekap-${k}`);
-                if (el) el.textContent = String(counts[k]);
+            ['H', 'S', 'I', 'A', 'T'].forEach(c => {
+                const el = document.getElementById(`rekap-${c}`);
+                if (el) el.textContent = String(counts[c]);
             });
         }
 
-        function setAbsensi(studentId, status) {
+        function setAttendance(kelas, tanggal, studentId, status) {
             if (!requireEdit()) return;
-            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
-            const tanggal = document.getElementById('absensi-tanggal')?.value || todayISO;
             const key = `${kelas}_${tanggal}`;
             if (!state.attendance) state.attendance = {};
             if (!state.attendance[key]) state.attendance[key] = {};
@@ -2262,14 +2334,100 @@
             const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
             const tanggal = document.getElementById('absensi-tanggal')?.value || todayISO;
             const list = (state.students && state.students[kelas]) || [];
-            if (!list.length) return;
             const key = `${kelas}_${tanggal}`;
             if (!state.attendance) state.attendance = {};
             if (!state.attendance[key]) state.attendance[key] = {};
             list.forEach(s => { state.attendance[key][s.id] = 'H'; });
             persist();
             renderAbsensiTable();
-            toast(`Semua murid Kelas ${kelas} ditandai Hadir.`, 'emerald');
+            toast(`Kelas ${kelas} ditandai Hadir.`, 'emerald');
+        }
+
+        function downloadMuridTemplate() {
+            if (typeof XLSX === 'undefined') {
+                toast('Library Excel belum siap. Coba muat ulang halaman.', 'amber');
+                return;
+            }
+            const ws = XLSX.utils.aoa_to_sheet([
+                ['NIS/NISN', 'Nama Lengkap', 'JK'],
+                ['0140000001', 'Contoh Nama Murid 1', 'L'],
+                ['0140000002', 'Contoh Nama Murid 2', 'P']
+            ]);
+            ws['!cols'] = [{ wch: 16 }, { wch: 30 }, { wch: 8 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Template Murid');
+            XLSX.writeFile(wb, 'Template_Import_Murid.xlsx');
+            toast('Template Excel berhasil diunduh!', 'emerald');
+        }
+
+        function importMuridFromExcel(e) {
+            if (!requireEdit()) {
+                if (e.target) e.target.value = '';
+                return;
+            }
+            const file = e.target && e.target.files && e.target.files[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                toast('Library Excel belum siap. Pastikan koneksi internet aktif.', 'rose');
+                e.target.value = '';
+                return;
+            }
+            const kelas = document.getElementById('murid-kelas-filter')?.value || 'VII-A';
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    if (!rows.length) {
+                        toast('File Excel kosong atau tidak terbaca.', 'amber');
+                        return;
+                    }
+                    if (!state.students) state.students = {};
+                    if (!Array.isArray(state.students[kelas])) state.students[kelas] = [];
+
+                    let added = 0;
+                    const existingNames = new Set(state.students[kelas].map(s => String(s.nama || '').trim().toLowerCase()));
+
+                    rows.forEach((row, idx) => {
+                        const keys = Object.keys(row);
+                        const getVal = (patterns) => {
+                            const found = keys.find(k => patterns.some(p => k.toLowerCase().includes(p)));
+                            return found ? String(row[found] ?? '').trim() : '';
+                        };
+                        const nama = getVal(['nama', 'name', 'murid', 'siswa']);
+                        if (!nama || existingNames.has(nama.toLowerCase())) return;
+                        const nis = getVal(['nis', 'nisn', 'nomor']);
+                        const jkRaw = getVal(['jk', 'kelamin', 'gender', 'l/p']).toUpperCase();
+                        const jk = jkRaw.startsWith('P') ? 'P' : 'L';
+
+                        state.students[kelas].push({
+                            id: `${kelas}-${Date.now()}-${idx}`,
+                            nis,
+                            nama,
+                            jk,
+                            kelas
+                        });
+                        existingNames.add(nama.toLowerCase());
+                        added++;
+                    });
+
+                    if (added > 0) {
+                        persist();
+                        renderMuridSection();
+                        toast(`${added} murid berhasil diimpor ke Kelas ${kelas}!`, 'emerald');
+                    } else {
+                        toast('Tidak ada murid baru yang ditambahkan (cek nama kolom atau duplikat).', 'amber');
+                    }
+                } catch (err) {
+                    console.warn('Gagal membaca Excel:', err);
+                    toast('Gagal membaca file Excel. Pastikan format file valid.', 'rose');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
         }
 
         function renderMuridDataTable() {
@@ -2416,8 +2574,8 @@
                         <i data-lucide="globe" class="w-3.5 h-3.5"></i> Diskusi Umum (Semua)
                     </button>
                 </div>
-                <div id="jm-diskusi-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-100 bg-gradient-to-r from-blue-50 to-white flex flex-wrap items-center justify-between gap-3">
+                <div id="jm-diskusi-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[calc(100vh-290px)] sm:h-[calc(100vh-270px)] min-h-[380px]">
+                    <div class="px-5 py-3.5 border-b border-slate-100 bg-gradient-to-r from-blue-50 to-white flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-2.5">
                             <div class="w-9 h-9 rounded-xl ${window.activeDiskusiRoom === 'umum' ? 'bg-indigo-100 text-indigo-600' : 'bg-blue-100 text-blue-600'} flex items-center justify-center flex-shrink-0">
                                 <i data-lucide="${window.activeDiskusiRoom === 'umum' ? 'globe' : 'messages-square'}" class="w-4 h-4"></i>
@@ -2433,13 +2591,14 @@
                             </div>
                         </div>
                     </div>
-                    <div id="jm-diskusi-messages" class="p-4 space-y-2.5 min-h-[300px] max-h-[60vh] overflow-y-auto bg-slate-50/60">
+                    <div id="jm-diskusi-messages" class="flex-1 p-4 space-y-2.5 overflow-y-auto bg-slate-50/70">
                         ${renderDiskusiMessagesHtml(roomKey)}
                     </div>
-                    <form onsubmit="sendDiskusiMessage(event, '${roomKey}')" class="p-3.5 border-t border-slate-100 bg-white flex items-center gap-2">
-                        <input type="text" id="jm-diskusi-input" required placeholder="Tulis pesan atau link untuk ${roomLabel}..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <button type="submit" class="px-4 py-2.5 rounded-xl ${window.activeDiskusiRoom === 'umum' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-blue-600 hover:bg-blue-700'} text-white text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                            <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim
+                    <form onsubmit="sendDiskusiMessage(event, '${roomKey}')" class="sticky bottom-0 p-3 border-t border-slate-200 bg-white flex items-center gap-2 flex-shrink-0">
+                        <input type="text" id="jm-diskusi-input" required placeholder="Ketik pesan atau link..." class="flex-1 px-4 py-2.5 rounded-full border border-slate-200 bg-slate-50 text-xs focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none">
+                        <button type="submit" class="w-10 h-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-full ${window.activeDiskusiRoom === 'umum' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-blue-600 hover:bg-blue-700'} text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors flex-shrink-0 shadow-sm">
+                            <i data-lucide="send" class="w-4 h-4 sm:w-3.5 sm:h-3.5"></i>
+                            <span class="hidden sm:inline">Kirim</span>
                         </button>
                     </form>
                 </div>
@@ -2719,6 +2878,7 @@
             const ongoingHtml = ongoingScheds.length ? ongoingScheds.map(j => {
                 const c = mapelColors[j.mapel] || mapelColors.IPS;
                 const links = Array.isArray(j.mediaLinks) ? j.mediaLinks : [];
+                const isViewer = currentUser && currentUser.role === 'viewer';
                 return `
                     <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2729,7 +2889,7 @@
                             </div>
                             <span class="text-[11px] font-semibold text-indigo-700">${j.mulai} – ${j.selesai} (${j.jp || 2} JP)</span>
                         </div>
-                        ${links.length ? `
+                        ${isViewer ? `<p class="text-[11px] text-slate-500 flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Link media pembelajaran dibatasi untuk akun Pelihat.</p>` : (links.length ? `
                             <div class="flex flex-wrap gap-2 pt-1">
                                 ${links.map(lnk => `
                                     <a href="${String(lnk.url || '#').replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition-colors">
@@ -2737,7 +2897,7 @@
                                     </a>
                                 `).join('')}
                             </div>
-                        ` : `<p class="text-[11px] text-slate-500">Belum ada link slide / media untuk jam pelajaran ini.</p>`}
+                        ` : `<p class="text-[11px] text-slate-500">Belum ada link slide / media untuk jam pelajaran ini.</p>`)}
                     </div>
                 `;
             }).join('') : `<p class="text-xs text-slate-400 text-center py-5">Tidak ada jadwal pembelajaran.</p>`;
@@ -2783,8 +2943,11 @@
             }).join('');
 
             // Folder Media Pembelajaran (dari Pengaturan - hanya mapel yang relevan untuk kelas ini)
+            const isViewerRole = currentUser && currentUser.role === 'viewer';
             const folderKeys = mapels.filter(m => state.folderMedia && Object.prototype.hasOwnProperty.call(state.folderMedia, m));
-            const folderCardsHtml = folderKeys.length ? folderKeys.map(m => {
+            const folderCardsHtml = isViewerRole
+                ? `<div class="col-span-full p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i> Akses link media pembelajaran dibatasi untuk akun Pelihat.</div>`
+                : (folderKeys.length ? folderKeys.map(m => {
                 const items = Array.isArray(state.folderMedia[m]) ? state.folderMedia[m] : [];
                 const c = mapelColors[m] || { badge: 'bg-slate-100 text-slate-700' };
                 return `
@@ -2809,10 +2972,9 @@
                         </div>` : `<p class="text-[11px] text-slate-400">Belum ada link media.</p>`}
                     </div>
                 `;
-            }).join('') : `<p class="text-xs text-slate-400 col-span-full text-center py-4">Belum ada folder media pembelajaran yang ditambahkan guru.</p>`;
+            }).join('') : `<p class="text-xs text-slate-400 col-span-full text-center py-4">Belum ada folder media pembelajaran yang ditambahkan guru.</p>`);
 
             container.innerHTML = `
-                <!-- Rekap Kehadiran -->
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-center">
                         <p class="text-[10px] font-bold text-emerald-700 uppercase">Hadir</p>
@@ -2993,12 +3155,15 @@
                 } else {
                     const savedMedia = (state.dateMedia && state.dateMedia[iso]) || '';
                     const isAdmin = canEdit();
-                    const mediaOpenBtn = savedMedia
-                        ? `<a href="${savedMedia}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Buka Slide / Media</a>`
-                        : `<span class="text-[11px] text-slate-400">Belum ada link slide / media untuk tanggal ini.</span>`;
+                    const isViewer = currentUser && currentUser.role === 'viewer';
+                    const mediaOpenBtn = isViewer
+                        ? `<span class="inline-flex items-center gap-1 text-[11px] text-slate-500 font-semibold"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Akses dibatasi</span>`
+                        : (savedMedia
+                            ? `<a href="${savedMedia}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Buka Slide / Media</a>`
+                            : `<span class="text-[11px] text-slate-400">Belum ada link slide / media untuk tanggal ini.</span>`);
                     const mediaForm = isAdmin
-                        ? `<form onsubmit="saveDateMedia(event, '${iso}')" class="flex flex-col sm:flex-row gap-2 mt-2">
-                                <input type="url" id="kal-media-url" value="${String(savedMedia).replace(/"/g, '&quot;')}" placeholder="Tempel link slide presentasi / media (https://...)" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
+                        ? `<form onsubmit="saveDateMedia(event, '${iso}')" class="flex flex-col sm:flex-row gap-2 pt-2">
+                                <input type="url" id="kal-media-url" value="${String(savedMedia).replace(/"/g, '&quot;')}" placeholder="https://docs.google.com/presentation/..." class="flex-1 px-3 py-2 rounded-lg border border-indigo-200 bg-white text-xs">
                                 <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap">Simpan Link</button>
                                 ${savedMedia ? `<button type="button" onclick="deleteDateMedia('${iso}')" class="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Hapus</button>` : ''}
                            </form>`
@@ -3614,18 +3779,26 @@
             const container = document.getElementById('toast-container');
             if (!container) return;
             const styles = {
-                blue: 'bg-blue-600 text-white border-blue-500',
-                emerald: 'bg-emerald-600 text-white border-emerald-500',
-                amber: 'bg-amber-500 text-white border-amber-400',
-                rose: 'bg-rose-600 text-white border-rose-500'
+                blue: 'bg-blue-600/95 text-white border-blue-400/50 shadow-blue-500/25',
+                emerald: 'bg-emerald-600/95 text-white border-emerald-400/50 shadow-emerald-500/25',
+                amber: 'bg-amber-500/95 text-white border-amber-300/50 shadow-amber-500/25',
+                rose: 'bg-rose-600/95 text-white border-rose-400/50 shadow-rose-500/25'
+            };
+            const icons = {
+                blue: 'info',
+                emerald: 'check-circle-2',
+                amber: 'alert-triangle',
+                rose: 'x-circle'
             };
             const el = document.createElement('div');
-            el.className = `toast-slide pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-2 ${styles[type] || styles.blue}`;
-            el.innerHTML = `<span>${String(message || '').replace(/</g, '&lt;')}</span>`;
+            el.className = `toast-slide pointer-events-auto w-auto max-w-full px-4 py-2.5 rounded-2xl backdrop-blur-md shadow-xl border text-xs font-semibold flex items-center justify-center gap-2.5 text-center ${styles[type] || styles.blue}`;
+            el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 flex-shrink-0"></i><span>${String(message || '').replace(/</g, '&lt;')}</span>`;
             container.appendChild(el);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
             setTimeout(() => {
                 el.style.opacity = '0';
-                el.style.transition = 'opacity 0.25s ease';
+                el.style.transform = 'translateY(-10px) scale(0.96)';
+                el.style.transition = 'all 0.25s ease';
                 setTimeout(() => el.remove(), 260);
             }, 3500);
         }
@@ -3757,6 +3930,26 @@
             }
         }
 
+        function speakViewerQuote(customName) {
+            try {
+                const nama = customName || (currentUser && currentUser.nama) || 'Tamu';
+                const text = `Selamat datang, ${nama}! Anda masuk dalam mode Hanya Lihat.`;
+                toast(text, 'blue');
+
+                if (state.settings && state.settings.soundEnabled === false) return;
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.resume();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'id-ID';
+                    u.rate = 0.98;
+                    window.speechSynthesis.speak(u);
+                }
+            } catch (err) {
+                console.warn('Gagal memutar sapaan viewer:', err);
+            }
+        }
+
         function renderWelcomeMessages() {
             const container = document.getElementById('set-welcome-list');
             if (!container) return;
@@ -3832,8 +4025,7 @@
                                 ? `<span class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-semibold text-slate-500">Aktif</span>`
                                 : `<button type="button" onclick="deleteAccount('${u.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus Akun">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                   </button>`
-                            }
+                                </button>`}
                         </div>
                     </div>
                 `;
@@ -3841,206 +4033,46 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
-        function editAccountPrompt(id) {
-            if (!requireEdit()) return;
-            const acc = (state.users || []).find(u => u.id === id);
-            if (!acc) return;
-            const overlay = document.getElementById('modal-overlay');
-            if (!overlay) return;
-            document.getElementById('modal-title').textContent = `Ubah Akun: ${acc.username}`;
-            document.getElementById('modal-content').innerHTML = `
-                <div class="space-y-3 text-left">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-                        <input type="text" id="edit-acc-name" value="${String(acc.nama || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-                        <input type="text" id="edit-acc-user" value="${String(acc.username || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru</label>
-                        <input type="text" id="edit-acc-pass" value="${String(acc.password || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Hak Akses</label>
-                        <select id="edit-acc-role" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-                            <option value="admin" ${acc.role === 'admin' ? 'selected' : ''}>Bisa Edit (Admin)</option>
-                            <option value="viewer" ${acc.role === 'viewer' ? 'selected' : ''}>Hanya Lihat</option>
-                            <option value="murid" ${acc.role === 'murid' ? 'selected' : ''}>Murid (Progres)</option>
-                        </select>
-                    </div>
-                </div>
-            `;
-            const actions = document.getElementById('modal-actions');
-            actions.innerHTML = '';
-            const cancelBtn = document.createElement('button');
-            cancelBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
-            cancelBtn.textContent = 'Batal';
-            cancelBtn.onclick = closeModal;
-            const saveBtn = document.createElement('button');
-            saveBtn.className = 'px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold';
-            saveBtn.textContent = 'Simpan Perubahan';
-            saveBtn.onclick = () => {
-                const newName = document.getElementById('edit-acc-name').value.trim();
-                const newUser = document.getElementById('edit-acc-user').value.trim();
-                const newPass = document.getElementById('edit-acc-pass').value.trim();
-                const newRole = document.getElementById('edit-acc-role').value;
-                if (!newName || !newUser || !newPass) {
-                    toast('Nama, username, dan password tidak boleh kosong.', 'amber');
-                    return;
-                }
-                if ((state.users || []).some(x => x.id !== id && x.username.toLowerCase() === newUser.toLowerCase())) {
-                    toast('Username tersebut sudah dipakai akun lain!', 'amber');
-                    return;
-                }
-                acc.nama = newName;
-                acc.username = newUser;
-                acc.password = newPass;
-                acc.role = newRole;
-                if (currentUser && currentUser.id === id) {
-                    currentUser.nama = newName;
-                    currentUser.username = newUser;
-                    currentUser.role = newRole;
-                    try { sessionStorage.setItem('edumanage_session', JSON.stringify(currentUser)); } catch (err) {}
-                    applyRoleUI();
-                }
-                persist();
-                closeModal();
-                renderAccountsList();
-                toast(`Akun ${newUser} berhasil diperbarui!`, 'emerald');
-            };
-            actions.append(cancelBtn, saveBtn);
-            overlay.classList.remove('hidden');
-            overlay.classList.add('flex');
-        }
-
-        function checkRealtimeScheduleReminder() {
-            const now = new Date();
-            const iso = now.toISOString().split('T')[0];
-            const hariIndo = now.toLocaleDateString('id-ID', { weekday: 'long' }).toLowerCase();
-            const nowMins = now.getHours() * 60 + now.getMinutes();
-            const remindBefore = parseInt(state.settings && state.settings.reminderMinutes, 10) || 10;
-
-            const kal = typeof getKalStatus === 'function' ? getKalStatus(iso) : { code: 'HBE' };
-            if (kal.code !== 'HBE' && kal.code !== 'KPP') return;
-
-            const isMurid = currentUser && currentUser.role === 'murid';
-            const scheds = (state.schedules || []).filter(j =>
-                (j.hari || '').toLowerCase() === hariIndo &&
-                (!isMurid || !currentUser.kelas || j.kelas === currentUser.kelas)
-            );
-            for (const j of scheds) {
-                if (!j.mulai) continue;
-                const [sh, sm] = j.mulai.split(':').map(Number);
-                if (isNaN(sh) || isNaN(sm)) continue;
-                const startMins = sh * 60 + sm;
-                const diff = startMins - nowMins;
-                if (diff > 0 && diff <= remindBefore) {
-                    const key = `${iso}_${j.id}`;
-                    if (lastNotifiedScheduleKey !== key) {
-                        lastNotifiedScheduleKey = key;
-                        const tone = (state.settings && state.settings.tones && state.settings.tones[j.mapel]) || 'chime';
-                        if (typeof playNotificationSound === 'function') {
-                            playNotificationSound(tone, j.mapel);
-                        }
-                        if (typeof toast === 'function') {
-                            toast(`Pengingat: ${j.mapel} (${j.kelas}) dimulai dalam ${diff} menit (${j.mulai}).`, 'blue');
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        let lastNotifiedScheduleKey = null;
         let audioCtx = null;
-
         function ensureAudioUnlocked() {
             try {
-                const AC = window.AudioContext || window.webkitAudioContext;
-                if (!AC) return null;
-                if (!audioCtx) audioCtx = new AC();
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume().catch(() => {});
-                }
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
                 return audioCtx;
             } catch (e) {
                 return null;
             }
         }
 
-        // Buka kunci audio otomatis pada interaksi pertama di HP / Desktop
-        ['click', 'touchstart', 'keydown'].forEach(evt => {
-            document.addEventListener(evt, ensureAudioUnlocked, { once: true, passive: true });
-        });
-
-        function playNotificationSound(tone = 'chime', mapelName = '') {
-            if (state.settings && state.settings.soundEnabled === false) return;
-            try {
-                const ctx = ensureAudioUnlocked();
-                if (ctx) {
-                    const now = ctx.currentTime;
-                    const patterns = {
-                        chime: [523.25, 659.25, 783.99],
-                        bell: [880, 660, 880],
-                        marimba: [587.33, 739.99, 880, 1174.66],
-                        alert: [987.77, 987.77, 1318.51]
-                    };
-                    const notes = patterns[tone] || patterns.chime;
-                    notes.forEach((freq, i) => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = tone === 'alert' ? 'square' : 'sine';
-                        osc.frequency.setValueAtTime(freq, now + i * 0.16);
-                        gain.gain.setValueAtTime(0.001, now + i * 0.16);
-                        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.16 + 0.02);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.25);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        osc.start(now + i * 0.16);
-                        osc.stop(now + i * 0.16 + 0.28);
-                    });
-                }
-                if (navigator.vibrate) {
-                    navigator.vibrate([200, 100, 200]);
-                }
-                if ('speechSynthesis' in window && mapelName) {
-                    setTimeout(() => {
-                        try {
-                            window.speechSynthesis.cancel();
-                            const u = new SpeechSynthesisUtterance(`Waktunya bersiap, pelajaran ${mapelName} akan segera dimulai.`);
-                            u.lang = 'id-ID';
-                            u.rate = 0.98;
-                            window.speechSynthesis.speak(u);
-                        } catch (e) {}
-                    }, 600);
-                }
-            } catch (err) {
-                console.warn('Gagal memutar suara notifikasi:', err);
+        const triggeredReminders = new Set();
+        function checkRealtimeScheduleReminder() {
+            if (!currentUser) return;
+            const now = new Date();
+            const iso = now.toISOString().split('T')[0];
+            if (typeof getKalStatus === 'function') {
+                const kal = getKalStatus(iso);
+                if (kal.code !== 'HBE' && kal.code !== 'KPP') return;
             }
-        }
+            const hariIndo = now.toLocaleDateString('id-ID', { weekday: 'long' }).toLowerCase();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const remMinutes = Number((state.settings && state.settings.reminderMinutes) || 10);
+            const isMurid = currentUser.role === 'murid';
 
-        function saveReminderSetting() {
-            if (!requireEdit()) return;
-            const val = parseInt(document.getElementById('reminder-minutes')?.value, 10) || 10;
-            if (!state.settings) state.settings = {};
-            state.settings.reminderMinutes = Math.max(1, Math.min(60, val));
-            persist();
-            toast(`Pengingat jadwal diatur ${state.settings.reminderMinutes} menit sebelum mulai.`, 'emerald');
-        }
-
-        function saveSoundSettings() {
-            if (!requireEdit()) return;
-            if (!state.settings) state.settings = {};
-            state.settings.soundEnabled = !!document.getElementById('set-sound-enabled')?.checked;
-            state.settings.tones = {
-                IPS: document.getElementById('set-tone-IPS')?.value || 'chime',
-                Sejarah: document.getElementById('set-tone-Sejarah')?.value || 'bell',
-                Sosiologi: document.getElementById('set-tone-Sosiologi')?.value || 'marimba'
-            };
-            persist();
-            toast('Pengaturan suara notifikasi berhasil disimpan!', 'emerald');
+            (state.schedules || []).forEach(j => {
+                if ((j.hari || '').toLowerCase() !== hariIndo || !j.mulai) return;
+                if (isMurid && currentUser.kelas && j.kelas !== currentUser.kelas) return;
+                const [sh, sm] = j.mulai.split(':').map(Number);
+                const startM = sh * 60 + sm;
+                const diff = startM - nowMins;
+                const key = `${iso}_${j.id}`;
+                if (diff > 0 && diff <= remMinutes && !triggeredReminders.has(key)) {
+                    triggeredReminders.add(key);
+                    toast(`Pengingat: ${j.mapel} (${j.kelas}) dimulai dalam ${diff} menit (${j.mulai}).`, 'blue');
+                    if (typeof playMessageRingtone === 'function') playMessageRingtone();
+                }
+            });
         }
 
         // --- INIT ---
