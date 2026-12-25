@@ -769,6 +769,33 @@
                                 <div id="set-mapel-list" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
                             </div>
 
+                            <!-- Kelola Folder Media Pembelajaran (Per Mata Pelajaran) -->
+                            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4 lg:col-span-2">
+                                <div>
+                                    <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="folder-open" class="w-5 h-5 text-amber-500"></i> Folder Media Pembelajaran (Per Mata Pelajaran)</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Tambahkan link bahan bacaan, latihan soal, slide presentasi, video, atau LKPD ke dalam folder masing-masing mata pelajaran. Murid dapat mengaksesnya di <strong>Portal Murid</strong>.</p>
+                                </div>
+                                <form onsubmit="addFolderMedia(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                                    <select id="fm-mapel" required class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                                        <option value="IPS">IPS</option>
+                                        <option value="Sejarah">Sejarah</option>
+                                        <option value="Sosiologi">Sosiologi</option>
+                                    </select>
+                                    <select id="fm-kategori" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                                        <option value="Bahan Bacaan">Bahan Bacaan</option>
+                                        <option value="Latihan Soal">Latihan Soal</option>
+                                        <option value="Slide Presentasi">Slide Presentasi</option>
+                                        <option value="Video">Video</option>
+                                        <option value="LKPD">LKPD</option>
+                                        <option value="Lainnya">Lainnya</option>
+                                    </select>
+                                    <input type="text" id="fm-title" required placeholder="Judul (misal: Latihan Soal Bab 1)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
+                                    <input type="url" id="fm-url" required placeholder="https://drive.google.com/..." class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
+                                    <button type="submit" class="sm:col-span-2 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center justify-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah</button>
+                                </form>
+                                <div id="set-folder-media-list" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+                            </div>
+
                             <!-- Kelola Kelas -->
                             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4 lg:col-span-2">
                                 <div>
@@ -1326,11 +1353,107 @@
             const isAdmin = canEdit();
             list.innerHTML = (state.schedules || []).map(j => {
                 const c = mapelColors[j.mapel] || mapelColors.IPS;
-                return `<div class="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-3"><div><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${j.mapel}</span><span class="text-xs font-bold text-slate-800">Kelas ${j.kelas}</span></div><p class="text-xs text-slate-500 mt-1">${j.hari}, ${j.mulai} – ${j.selesai} (${j.jp} JP)</p></div>${isAdmin ? `<div class="flex gap-1"><button onclick="deleteJadwal('${j.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>` : ''}</div>`;
+                const mediaCount = Array.isArray(j.mediaLinks) ? j.mediaLinks.length : 0;
+                return `<div class="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${j.mapel}</span>
+                            <span class="text-xs font-bold text-slate-800">Kelas ${j.kelas}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">${mediaCount} Link Media</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">${j.hari}, ${j.mulai} – ${j.selesai} (${j.jp} JP)</p>
+                    </div>
+                    ${isAdmin ? `<div class="flex items-center gap-1 flex-shrink-0">
+                        <button type="button" onclick="openScheduleMediaModal('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold flex items-center gap-1" title="Kelola Link Slide & Media">
+                            <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Media
+                        </button>
+                        <button type="button" onclick="deleteJadwal('${j.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus Jadwal">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>` : ''}
+                </div>`;
             }).join('');
             const remInp = document.getElementById('reminder-minutes');
             if (remInp) remInp.value = state.settings.reminderMinutes || 10;
             if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function openScheduleMediaModal(schedId) {
+            if (!requireEdit()) return;
+            const sched = (state.schedules || []).find(j => j.id === schedId);
+            if (!sched) return;
+            if (!Array.isArray(sched.mediaLinks)) sched.mediaLinks = [];
+
+            const overlay = document.getElementById('modal-overlay');
+            if (!overlay) return;
+            document.getElementById('modal-title').textContent = `Media: ${sched.mapel} (${sched.kelas}) - ${sched.hari}`;
+
+            const renderBody = () => {
+                const links = sched.mediaLinks || [];
+                const listHtml = links.length ? links.map((lnk, idx) => `
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${String(lnk.title || 'Media Pembelajaran').replace(/</g, '&lt;')}</p>
+                            <a href="${String(lnk.url || '#').replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-600 hover:underline truncate block">${String(lnk.url || '').replace(/</g, '&lt;')}</a>
+                        </div>
+                        <button type="button" onclick="deleteScheduleMedia('${sched.id}', ${idx})" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus Link">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `).join('') : `<p class="text-xs text-slate-400 text-center py-3">Belum ada link slide / media pembelajaran untuk jadwal ini.</p>`;
+
+                document.getElementById('modal-content').innerHTML = `
+                    <div class="space-y-4">
+                        <form onsubmit="addScheduleMedia(event, '${sched.id}')" class="space-y-2.5 bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
+                            <p class="text-[11px] font-bold text-indigo-800">Tambah Link Slide / Video / LKPD</p>
+                            <input type="text" id="sm-title" required placeholder="Judul (misal: Slide Pertemuan 1)" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
+                            <input type="url" id="sm-url" required placeholder="https://docs.google.com/presentation/..." class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs">
+                            <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Tambah Link Media</button>
+                        </form>
+                        <div class="space-y-2 max-h-56 overflow-y-auto">${listHtml}</div>
+                    </div>
+                `;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            };
+
+            const actions = document.getElementById('modal-actions');
+            actions.innerHTML = '';
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+            closeBtn.textContent = 'Tutup';
+            closeBtn.onclick = closeModal;
+            actions.appendChild(closeBtn);
+
+            renderBody();
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function addScheduleMedia(e, schedId) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const sched = (state.schedules || []).find(j => j.id === schedId);
+            if (!sched) return;
+            const title = (document.getElementById('sm-title')?.value || '').trim();
+            const url = (document.getElementById('sm-url')?.value || '').trim();
+            if (!title || !url) return;
+            if (!Array.isArray(sched.mediaLinks)) sched.mediaLinks = [];
+            sched.mediaLinks.push({ id: 'ml_' + Date.now(), title, url });
+            persist();
+            renderJadwal();
+            openScheduleMediaModal(schedId);
+            toast('Link media berhasil ditambahkan!', 'emerald');
+        }
+
+        function deleteScheduleMedia(schedId, idx) {
+            if (!requireEdit()) return;
+            const sched = (state.schedules || []).find(j => j.id === schedId);
+            if (!sched || !Array.isArray(sched.mediaLinks)) return;
+            sched.mediaLinks.splice(idx, 1);
+            persist();
+            renderJadwal();
+            openScheduleMediaModal(schedId);
+            toast('Link media dihapus.', 'blue');
         }
 
         const tabTitles = {
@@ -1408,6 +1531,7 @@
                 if (typeof renderJadwal === 'function') renderJadwal();
                 if (typeof renderKKTPSettings === 'function') renderKKTPSettings();
                 if (typeof renderMapelList === 'function') renderMapelList();
+                if (typeof renderFolderMediaSettings === 'function') renderFolderMediaSettings();
                 if (typeof renderKelasList === 'function') renderKelasList();
                 if (typeof renderWelcomeMessages === 'function') renderWelcomeMessages();
                 if (typeof renderAccountsList === 'function') renderAccountsList();
@@ -2495,41 +2619,206 @@
             const mapels = getMapelsForKelas(kelas);
             const bobot = (state.settings && state.settings.bobot) || { tp: 70, sas: 30, kehadiran: 0 };
 
-            const mapelCards = mapels.map(m => {
-                const kktp = (state.settings && state.settings.kktp && state.settings.kktp[m]) || 75;
-                const tpList = getTPListForMapel(m);
-                const fullTpVals = [];
-                tpList.forEach(tp => {
-                    const tg = (state.tpGrades && state.tpGrades[`${kelas}_${m}_${student.id}_tp${tp.idx}`]) || {};
-                    ['f1', 'f2', 'f3', 'f4'].forEach(f => {
-                        if (typeof tg[f] === 'number' && !isNaN(tg[f])) fullTpVals.push(tg[f]);
-                    });
-                });
-                const g = (state.grades && state.grades[`${kelas}_${m}_${student.id}`]) || {};
-                const avgTp = fullTpVals.length ? fullTpVals.reduce((a, b) => a + b, 0) / fullTpVals.length : 0;
-                const sasVal = typeof g.sas === 'number' && !isNaN(g.sas) ? g.sas : 0;
-                const akhir = Math.round(((avgTp * bobot.tp) + (sasVal * bobot.sas)) / 100);
-                const tuntas = akhir >= kktp;
+            // Folder Media Pembelajaran (diatur dari Pengaturan, per mata pelajaran)
+            const folderCardsHtml = mapels.map(m => {
                 const c = mapelColors[m] || mapelColors.IPS;
+                const allLinks = (state.folderMedia && Array.isArray(state.folderMedia[m])) ? state.folderMedia[m] : [];
+                const isAdmin = canEdit();
                 return `
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${c.badge}">${m}</span>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Perlu Remedial'}</span>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                                    <i data-lucide="folder" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h6 class="text-xs font-extrabold text-slate-900">Folder ${m}</h6>
+                                    <p class="text-[10px] text-slate-400">${allLinks.length} Item</p>
+                                </div>
+                            </div>
+                            ${isAdmin ? `<button type="button" onclick="switchTab('pengaturan')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold">Atur di Pengaturan</button>` : `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-500">Hanya Lihat</span>`}
                         </div>
-                        <div class="flex items-baseline justify-between">
-                            <p class="text-3xl font-extrabold text-slate-900">${akhir}</p>
-                            <p class="text-[11px] text-slate-500">KKTP: <strong class="text-slate-700">${kktp}</strong></p>
-                        </div>
-                        <div class="text-[11px] text-slate-500 flex items-center justify-between border-t border-slate-100 pt-2">
-                            <span>Rata-rata TP: <strong class="text-slate-700">${Math.round(avgTp)}</strong></span>
-                            <span>SAS: <strong class="text-slate-700">${g.sas ?? '-'}</strong></span>
+                        <div class="space-y-1.5 max-h-56 overflow-y-auto">
+                            ${allLinks.length ? allLinks.map(lnk => `
+                                <a href="${String(lnk.url || '#').replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-100 hover:border-indigo-200 transition-colors group">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold text-slate-800 group-hover:text-indigo-700 truncate">${String(lnk.title || 'Media Pembelajaran').replace(/</g, '&lt;')}</p>
+                                        <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-white border border-slate-200 text-slate-500">${String(lnk.kategori || 'Bahan Bacaan').replace(/</g, '&lt;')}</span>
+                                    </div>
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 flex-shrink-0"></i>
+                                </a>
+                            `).join('') : `<p class="text-[11px] text-slate-400 text-center py-3">Belum ada bahan bacaan atau latihan soal di folder ini.</p>`}
                         </div>
                     </div>
                 `;
             }).join('');
 
+            const materiAktifCards = mapels.map(m => {
+                const items = (state.syllabus || []).filter(x => x.mapel === m);
+                const doneCount = items.filter(x => x.done).length;
+                const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+                const activeItem = items.find(x => !x.done) || items[items.length - 1] || null;
+                const allDone = items.length > 0 && doneCount === items.length;
+                const c = mapelColors[m] || mapelColors.IPS;
+
+                const nowCheck = new Date();
+                const hariCheck = nowCheck.toLocaleDateString('id-ID', { weekday: 'long' }).toLowerCase();
+                const minsCheck = nowCheck.getHours() * 60 + nowCheck.getMinutes();
+                const mapelScheds = (state.schedules || []).filter(j => j.kelas === kelas && j.mapel === m);
+                const activeSched = mapelScheds.find(j => {
+                    if ((j.hari || '').toLowerCase() !== hariCheck || !j.mulai || !j.selesai) return false;
+                    const [sh, sm] = j.mulai.split(':').map(Number);
+                    const [eh, em] = j.selesai.split(':').map(Number);
+                    return minsCheck >= (sh * 60 + sm) && minsCheck <= (eh * 60 + em);
+                });
+                const todaySched = mapelScheds.find(j => (j.hari || '').toLowerCase() === hariCheck);
+                const targetLinks = [];
+                (activeSched ? [activeSched] : (todaySched ? [todaySched] : mapelScheds)).forEach(j => {
+                    (Array.isArray(j.mediaLinks) ? j.mediaLinks : []).forEach(lnk => targetLinks.push(lnk));
+                });
+
+                if (!activeItem && !targetLinks.length) {
+                    return `
+                        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-1.5">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${m}</span>
+                            <p class="text-xs text-slate-400 pt-1">Belum ada aktivitas atau media pembelajaran untuk mata pelajaran ini.</p>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 border ${activeSched ? 'border-indigo-300 ring-2 ring-indigo-100' : 'border-slate-200'} shadow-sm space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${m}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${activeSched ? 'bg-emerald-500 text-white' : (allDone ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-50 text-blue-700')}">
+                                    ${activeSched ? `● Berlangsung (${activeSched.mulai}–${activeSched.selesai})` : (allDone ? 'Semua Selesai' : `Aktivitas • ${activeItem ? (activeItem.jp || 2) + ' JP' : ''}`)}
+                                </span>
+                            </div>
+                            ${activeItem ? `
+                            <div class="space-y-1">
+                                <p class="text-[11px] text-slate-500"><span class="font-semibold text-slate-700">Topik / Bab:</span> ${activeItem.bab || '-'}</p>
+                                <p class="text-xs font-bold text-slate-900"><span class="font-semibold text-slate-600">Subtopik:</span> ${activeItem.sub || '-'}</p>
+                                ${activeItem.tp ? `<p class="text-[11px] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-1.5"><span class="font-bold text-slate-700">TP:</span> ${activeItem.tp}</p>` : ''}
+                            </div>` : ''}
+                            ${targetLinks.length ? `
+                            <div class="pt-1.5 space-y-1.5">
+                                <p class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">Link Slide &amp; Media dari Guru</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${targetLinks.map(lnk => `
+                                        <a href="${String(lnk.url || '#').replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold transition-colors">
+                                            <i data-lucide="external-link" class="w-3 h-3"></i> ${String(lnk.title || 'Buka Media').replace(/</g, '&lt;')}
+                                        </a>
+                                    `).join('')}
+                                </div>
+                            </div>` : ''}
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 space-y-1">
+                            <div class="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+                                <span>Progres Materi</span>
+                                <span>${doneCount}/${items.length} (${pct}%)</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                <div class="h-1.5 rounded-full ${c.dot}" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Deteksi pembelajaran yang sedang berlangsung / hari ini untuk kelas murid
+            const now = new Date();
+            const hariIndo = now.toLocaleDateString('id-ID', { weekday: 'long' }).toLowerCase();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const classScheds = (state.schedules || []).filter(j => j.kelas === kelas);
+            const todayClassScheds = classScheds.filter(j => (j.hari || '').toLowerCase() === hariIndo);
+            const liveSched = todayClassScheds.find(j => {
+                if (!j.mulai || !j.selesai) return false;
+                const [sh, sm] = j.mulai.split(':').map(Number);
+                const [eh, em] = j.selesai.split(':').map(Number);
+                return nowMins >= (sh * 60 + sm) && nowMins <= (eh * 60 + em);
+            }) || todayClassScheds[0] || null;
+            const isNowLive = liveSched && (() => {
+                if (!liveSched.mulai || !liveSched.selesai) return false;
+                const [sh, sm] = liveSched.mulai.split(':').map(Number);
+                const [eh, em] = liveSched.selesai.split(':').map(Number);
+                return nowMins >= (sh * 60 + sm) && nowMins <= (eh * 60 + em);
+            })();
+
+            const mapelCards = mapels.map(m => {
+                const c = mapelColors[m] || mapelColors.IPS;
+                const kktp = (state.settings && state.settings.kktp && state.settings.kktp[m]) || 75;
+                const tpList = getTPListForMapel(m);
+                const baseKey = `${kelas}_${m}_${student.id}`;
+                const g = (state.grades && state.grades[baseKey]) || {};
+                const fullTpVals = [];
+                tpList.forEach(tp => {
+                    const tg = (state.tpGrades && state.tpGrades[`${kelas}_${m}_${student.id}_tp${tp.idx}`]) || {};
+                    ['f1', 'f2', 'f3', 'f4', 'stp'].forEach(f => {
+                        if (typeof tg[f] === 'number' && !isNaN(tg[f])) fullTpVals.push(tg[f]);
+                    });
+                });
+                const avgTp = fullTpVals.length ? Math.round(fullTpVals.reduce((a, b) => a + b, 0) / fullTpVals.length) : 0;
+                const sasVal = (typeof g.sas === 'number' && !isNaN(g.sas)) ? g.sas : 0;
+                const akhir = Math.round(((avgTp * (bobot.tp || 0)) + (sasVal * (bobot.sas || 0))) / 100);
+                const ok = akhir >= kktp;
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${m}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? 'Tuntas' : 'Remedial'}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                                <p class="text-[10px] text-slate-400 font-semibold">Rata TP</p>
+                                <p class="text-sm font-extrabold text-slate-800">${fullTpVals.length ? avgTp : '-'}</p>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                                <p class="text-[10px] text-slate-400 font-semibold">SAS</p>
+                                <p class="text-sm font-extrabold text-slate-800">${g.sas ?? '-'}</p>
+                            </div>
+                            <div class="p-2 rounded-xl bg-blue-50 border border-blue-100">
+                                <p class="text-[10px] text-blue-500 font-semibold">Akhir</p>
+                                <p class="text-sm font-extrabold text-blue-700">${akhir}</p>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-400">KKTP: <strong class="text-slate-600">${kktp}</strong> • Bobot TP ${bobot.tp || 0}% / SAS ${bobot.sas || 0}%</p>
+                    </div>
+                `;
+            }).join('');
+
+            const liveCardHtml = liveSched ? (() => {
+                const c = mapelColors[liveSched.mapel] || mapelColors.IPS;
+                const links = Array.isArray(liveSched.mediaLinks) ? liveSched.mediaLinks : [];
+                const activeMat = (state.syllabus || []).find(x => x.mapel === liveSched.mapel && !x.done) || (state.syllabus || []).find(x => x.mapel === liveSched.mapel);
+                return `
+                    <div class="rounded-2xl p-5 border ${isNowLive ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-indigo-500 shadow-md' : 'bg-white border-slate-200 text-slate-800 shadow-sm'} space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isNowLive ? 'bg-emerald-400 text-slate-900' : 'bg-blue-50 text-blue-700'}">
+                                    ${isNowLive ? '● Sedang Berlangsung' : 'Jadwal Hari Ini'}
+                                </span>
+                                <span class="text-xs font-bold ${isNowLive ? 'text-blue-100' : 'text-slate-600'}">${liveSched.hari}, ${liveSched.mulai}–${liveSched.selesai} (${liveSched.jp} JP)</span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isNowLive ? 'bg-white/20 text-white' : c.badge}">${liveSched.mapel}</span>
+                        </div>
+                        <div>
+                            <h5 class="text-base font-extrabold">${activeMat ? (activeMat.sub || activeMat.bab) : `Pembelajaran ${liveSched.mapel}`}</h5>
+                            ${activeMat && activeMat.tp ? `<p class="text-xs mt-1 ${isNowLive ? 'text-blue-100' : 'text-slate-500'}">${activeMat.tp}</p>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            ${links.length ? links.map(lnk => `
+                                <a href="${String(lnk.url || '#').replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors ${isNowLive ? 'bg-white text-indigo-700 hover:bg-indigo-50' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> ${String(lnk.title || 'Buka Media').replace(/</g, '&lt;')}
+                                </a>
+                            `).join('') : `<span class="text-[11px] ${isNowLive ? 'text-blue-100/80' : 'text-slate-400'}">Belum ada link media untuk sesi ini.</span>`}
+                        </div>
+                    </div>
+                `;
+            })() : '';
+
             container.innerHTML = `
+                ${liveCardHtml}
                 <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h4 class="text-base font-extrabold text-slate-900">${student.nama}</h4>
@@ -2542,6 +2831,26 @@
                         <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">Alpa: ${rekap.A}</span>
                         <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200">Terlambat: ${rekap.T}</span>
                     </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h5 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i>
+                            Aktivitas yang Sedang Berlangsung
+                        </h5>
+                        <span class="text-[11px] font-semibold text-slate-500">Jadwal, TP &amp; Link Media Guru</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${materiAktifCards}</div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h5 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="folder-open" class="w-4 h-4 text-amber-500"></i>
+                            Folder Media Pembelajaran
+                        </h5>
+                        <span class="text-[11px] font-semibold text-slate-500">Slide, Video &amp; LKPD dari Guru</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${folderCardsHtml}</div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${mapelCards}</div>
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -2564,7 +2873,83 @@
                         </div>
                     </div>
                 </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+                        <div>
+                            <h5 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="notebook-pen" class="w-4 h-4 text-emerald-600"></i>
+                                Tulis Jurnal Harian Saya
+                            </h5>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Catat hal yang kamu pelajari, kesulitan, atau perasaanmu hari ini.</p>
+                        </div>
+                        <form onsubmit="saveStudentJournal(event, '${student.id}', '${kelas}')" class="space-y-3">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal</label>
+                                    <input type="date" id="sj-tanggal" value="${todayISO}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
+                                    <select id="sj-mapel" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                        ${mapels.map(m => `<option value="${m}">${m}</option>`).join('')}
+                                        <option value="Umum">Umum / Lainnya</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Perasaan / Mood Belajar</label>
+                                <select id="sj-mood" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                    <option value="Senang & Paham">Senang &amp; Paham</option>
+                                    <option value="Semangat">Semangat</option>
+                                    <option value="Biasa Saja">Biasa Saja</option>
+                                    <option value="Butuh Bantuan">Butuh Bantuan / Kurang Paham</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Isi Jurnal / Refleksi</label>
+                                <textarea id="sj-isi" rows="3" required placeholder="Hari ini saya belajar tentang... Hal yang paling menarik adalah..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">Simpan Jurnal Saya</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                            <div>
+                                <h5 class="text-sm font-bold text-slate-900">Riwayat Jurnal Harian</h5>
+                                <p class="text-[11px] text-slate-500">Catatan refleksi belajar ${student.nama}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">${((state.studentJournals && state.studentJournals[student.id]) || []).length} Jurnal</span>
+                        </div>
+                        <div class="p-4 space-y-2.5 max-h-[360px] overflow-y-auto">
+                            ${(() => {
+                                const jList = (state.studentJournals && state.studentJournals[student.id]) || [];
+                                if (!jList.length) {
+                                    return '<p class="text-xs text-slate-400 text-center py-8">Belum ada jurnal harian yang ditulis. Yuk mulai menulis di samping!</p>';
+                                }
+                                return jList.map(j => {
+                                    const c = mapelColors[j.mapel] || { badge: 'bg-slate-100 text-slate-700' };
+                                    return `
+                                        <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 space-y-1.5">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${j.mapel}</span>
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-600">${j.mood || 'Senang & Paham'}</span>
+                                                    <span class="text-[10px] text-slate-400">${j.tanggal}</span>
+                                                </div>
+                                                <button type="button" onclick="deleteStudentJournal('${student.id}', '${j.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Jurnal">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            </div>
+                                            <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${String(j.isi || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+                                        </div>
+                                    `;
+                                }).join('');
+                            })()}
+                        </div>
+                    </div>
+                </div>
             `;
+            if (typeof lucide !== 'undefined') lucide.createIcons();
 
             // Render Chart.js diagrams
             if (typeof Chart !== 'undefined') {
@@ -2629,6 +3014,47 @@
                     });
                 }
             }
+        }
+
+        function saveStudentJournal(e, studentId, kelas) {
+            e.preventDefault();
+            const isOwner = currentUser && currentUser.role === 'murid' && currentUser.studentId === studentId;
+            if (!canEdit() && !isOwner) {
+                toast('Anda hanya dapat menulis jurnal pada akun murid Anda sendiri.', 'amber');
+                return;
+            }
+            const tanggal = document.getElementById('sj-tanggal')?.value || todayISO;
+            const mapel = document.getElementById('sj-mapel')?.value || 'Umum';
+            const mood = document.getElementById('sj-mood')?.value || 'Senang & Paham';
+            const isi = (document.getElementById('sj-isi')?.value || '').trim();
+            if (!isi) return;
+
+            if (!state.studentJournals) state.studentJournals = {};
+            if (!Array.isArray(state.studentJournals[studentId])) state.studentJournals[studentId] = [];
+            state.studentJournals[studentId].unshift({
+                id: 'sj_' + Date.now(),
+                tanggal,
+                kelas,
+                mapel,
+                mood,
+                isi
+            });
+            persist();
+            toast('Jurnal harian berhasil disimpan!', 'emerald');
+            renderPortalMurid();
+        }
+
+        function deleteStudentJournal(studentId, journalId) {
+            const isOwner = currentUser && currentUser.role === 'murid' && currentUser.studentId === studentId;
+            if (!canEdit() && !isOwner) {
+                toast('Anda hanya dapat menghapus jurnal milik sendiri.', 'amber');
+                return;
+            }
+            if (!state.studentJournals || !Array.isArray(state.studentJournals[studentId])) return;
+            state.studentJournals[studentId] = state.studentJournals[studentId].filter(j => j.id !== journalId);
+            persist();
+            toast('Jurnal harian dihapus.', 'blue');
+            renderPortalMurid();
         }
 
         // --- KALENDER AKADEMIK ---
@@ -2980,20 +3406,88 @@
             }, 'Ya, Hapus');
         }
 
+        // --- FOLDER MEDIA PEMBELAJARAN (PER MAPEL) ---
+        function renderFolderMediaSettings() {
+            const sel = document.getElementById('fm-mapel');
+            const kktpKeys = Object.keys((state.settings && state.settings.kktp) || { IPS: 76, Sejarah: 82, Sosiologi: 82 });
+            if (sel) {
+                const prev = sel.value;
+                sel.innerHTML = kktpKeys.map(m => `<option value="${m}">${m}</option>`).join('');
+                if (kktpKeys.includes(prev)) sel.value = prev;
+            }
+            const container = document.getElementById('set-folder-media-list');
+            if (!container) return;
+            if (!state.folderMedia) state.folderMedia = {};
+            container.innerHTML = kktpKeys.map(m => {
+                const items = Array.isArray(state.folderMedia[m]) ? state.folderMedia[m] : [];
+                const c = mapelColors[m] || { badge: 'bg-slate-200 text-slate-700' };
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2.5 flex flex-col">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="folder" class="w-4 h-4 text-amber-500"></i>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.badge}">${m}</span>
+                            </div>
+                            <span class="text-[10px] font-semibold text-slate-400">${items.length} Link</span>
+                        </div>
+                        <div class="space-y-1.5 max-h-48 overflow-y-auto flex-1">
+                            ${items.length ? items.map((lnk, idx) => `
+                                <div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold text-slate-800 truncate">${String(lnk.title || '').replace(/</g, '&lt;')}</p>
+                                        <span class="text-[9px] font-semibold text-slate-500">${String(lnk.kategori || 'Lainnya').replace(/</g, '&lt;')}</span>
+                                    </div>
+                                    <button type="button" onclick="deleteFolderMedia('${m.replace(/'/g, "\\'")}', ${idx})" class="p-1 rounded-lg text-rose-600 hover:bg-rose-50 flex-shrink-0" title="Hapus">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            `).join('') : `<p class="text-[11px] text-slate-400 text-center py-3">Folder masih kosong.</p>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function addFolderMedia(e) {
+            e.preventDefault();
+            if (!requireEdit()) return;
+            const mapel = document.getElementById('fm-mapel')?.value;
+            const kategori = document.getElementById('fm-kategori')?.value || 'Bahan Bacaan';
+            const title = (document.getElementById('fm-title')?.value || '').trim();
+            const url = (document.getElementById('fm-url')?.value || '').trim();
+            if (!mapel || !title || !url) return;
+            if (!state.folderMedia) state.folderMedia = {};
+            if (!Array.isArray(state.folderMedia[mapel])) state.folderMedia[mapel] = [];
+            state.folderMedia[mapel].push({ id: 'fm_' + Date.now(), kategori, title, url });
+            persist();
+            e.target.reset();
+            renderFolderMediaSettings();
+            toast(`Link ditambahkan ke Folder ${mapel}!`, 'emerald');
+        }
+
+        function deleteFolderMedia(mapel, idx) {
+            if (!requireEdit()) return;
+            if (!state.folderMedia || !Array.isArray(state.folderMedia[mapel])) return;
+            state.folderMedia[mapel].splice(idx, 1);
+            persist();
+            renderFolderMediaSettings();
+            toast(`Link dihapus dari Folder ${mapel}.`, 'blue');
+        }
+
         function saveKelasForm(e) {
             e.preventDefault();
             if (!requireEdit()) return;
             const oldName = (document.getElementById('edit-kelas-old')?.value || '').trim();
-            const name = document.getElementById('new-kelas-name').value.trim();
-            const desc = document.getElementById('new-kelas-desc').value.trim();
+            const name = (document.getElementById('new-kelas-name')?.value || '').trim();
+            const desc = (document.getElementById('new-kelas-desc')?.value || '').trim();
             if (!name) return;
-            if (!Array.isArray(state.classes)) state.classes = getKelasList();
-
+            if (!Array.isArray(state.classes)) state.classes = [...getKelasList()];
             if (oldName) {
                 const idx = state.classes.findIndex(k => k.name === oldName);
                 if (idx >= 0) state.classes[idx] = { name, desc };
                 if (oldName !== name && state.students && state.students[oldName]) {
-                    state.students[name] = state.students[oldName].map(s => ({ ...s, kelas: name }));
+                    state.students[name] = state.students[oldName];
                     delete state.students[oldName];
                 }
                 document.getElementById('edit-kelas-old').value = '';
