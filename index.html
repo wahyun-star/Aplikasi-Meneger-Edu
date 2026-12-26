@@ -1176,6 +1176,16 @@
                         if (typeof renderNilaiTable === 'function') renderNilaiTable();
                         if (typeof renderPortalMurid === 'function') renderPortalMurid();
                         if (typeof renderKalender === 'function') renderKalender();
+                        const diskusiTab = document.getElementById('tab-diskusi-kelas');
+                        const msgBox = document.getElementById('jm-diskusi-messages');
+                        if (diskusiTab && !diskusiTab.classList.contains('hidden') && msgBox && typeof renderDiskusiMessagesHtml === 'function') {
+                            const userKelas = (currentUser && currentUser.kelas) || document.getElementById('portal-kelas')?.value || (getKelasList()[0] && getKelasList()[0].name) || 'VII-A';
+                            const roomKey = window.activeDiskusiRoom === 'umum' ? 'UMUM' : userKelas;
+                            const isNearBottom = (msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight) < 80;
+                            msgBox.innerHTML = renderDiskusiMessagesHtml(roomKey);
+                            if (isNearBottom) msgBox.scrollTop = msgBox.scrollHeight;
+                            if (typeof lucide !== 'undefined') lucide.createIcons();
+                        }
                         if (manual) toast('Data cloud berhasil diperbarui!', 'emerald');
                     } else if (manual) {
                         toast('Data cloud masih kosong.', 'amber');
@@ -3203,11 +3213,12 @@
             bodyHtml += upcomingHtml;
 
             const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+            const notifTested = localStorage.getItem('eduw_notif_tested') === '1';
             const notifBannerHtml = notifPerm === 'granted'
-                ? `<div class="mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                ? (notifTested ? '' : `<div class="mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                         <span class="text-[11px] font-semibold text-emerald-800">Notifikasi perangkat sudah aktif</span>
-                        <button type="button" onclick="sendSystemNotification('Tes Notifikasi Eduw', 'Pemberitahuan jadwal & diskusi kelas siap digunakan!')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Tes</button>
-                   </div>`
+                        <button type="button" onclick="localStorage.setItem('eduw_notif_tested','1'); sendSystemNotification('Tes Notifikasi Eduw', 'Pemberitahuan jadwal & diskusi kelas siap digunakan!'); openNotificationModal();" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Tes</button>
+                   </div>`)
                 : `<div class="mb-3 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2">
                         <span class="text-[11px] font-semibold text-blue-800">Aktifkan notifikasi di HP/Laptop</span>
                         <button type="button" onclick="requestEduwNotificationPermission()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Aktifkan</button>
@@ -5075,6 +5086,14 @@
             // Cek pesan baru diskusi kelas setiap 10 detik
             setInterval(checkIncomingDiskusiMessage, 10000);
             checkIncomingDiskusiMessage();
+
+            // Auto-sync Diskusi Kelas setiap 3 detik saat tab Diskusi sedang dibuka
+            setInterval(() => {
+                const diskusiTab = document.getElementById('tab-diskusi-kelas');
+                if (currentUser && diskusiTab && !diskusiTab.classList.contains('hidden')) {
+                    loadFromSheets(false);
+                }
+            }, 3000);
 
             // Daftarkan Service Worker agar aplikasi bisa diinstal (PWA)
             if ('serviceWorker' in navigator) {
