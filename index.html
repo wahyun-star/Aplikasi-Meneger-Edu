@@ -56,7 +56,7 @@
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 max-w-md w-full px-4 pointer-events-none"></div>
 
     <!-- Custom Modal Container (No alert/confirm) -->
-    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="modal-overlay" class="fixed inset-0 bg-white/50 backdrop-blur-md z-50 hidden items-center justify-center p-4">
         <div id="modal-box" class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 fade-in">
             <div class="flex items-start justify-between mb-3">
                 <h3 id="modal-title" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
@@ -1498,6 +1498,9 @@
             const btnKelolaJadwal = document.querySelector('#tab-dashboard button[onclick="switchTab(\'pengaturan\')"]');
             if (btnKelolaJadwal) btnKelolaJadwal.classList.toggle('hidden', !isAdmin);
 
+            const btnJurnalMurid = document.querySelector('#tab-portal-murid button[onclick="switchTab(\'jurnal-murid\')"]');
+            if (btnJurnalMurid) btnJurnalMurid.classList.toggle('hidden', isViewer);
+
             // Refresh header text
             if (typeof refreshHeader === 'function') refreshHeader();
         }
@@ -1918,7 +1921,7 @@
             if (isMurid && !['portal-murid', 'kalender', 'jurnal-murid', 'diskusi-kelas'].includes(tabName)) {
                 tabName = 'portal-murid';
             }
-            if (isViewer && ['diskusi-kelas', 'jurnal'].includes(tabName)) {
+            if (isViewer && ['diskusi-kelas', 'jurnal', 'jurnal-murid'].includes(tabName)) {
                 tabName = 'dashboard';
                 toast('Akun Tamu / Pengawas tidak memiliki akses ke menu ini.', 'amber');
             }
@@ -3199,8 +3202,19 @@
             }
             bodyHtml += upcomingHtml;
 
+            const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+            const notifBannerHtml = notifPerm === 'granted'
+                ? `<div class="mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-emerald-800">Notifikasi perangkat sudah aktif</span>
+                        <button type="button" onclick="sendSystemNotification('Tes Notifikasi Eduw', 'Pemberitahuan jadwal & diskusi kelas siap digunakan!')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Tes</button>
+                   </div>`
+                : `<div class="mb-3 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-blue-800">Aktifkan notifikasi di HP/Laptop</span>
+                        <button type="button" onclick="requestEduwNotificationPermission()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold">Aktifkan</button>
+                   </div>`;
+
             document.getElementById('modal-title').textContent = 'Pemberitahuan & Jadwal';
-            document.getElementById('modal-content').innerHTML = `<div class="max-h-80 overflow-y-auto pr-1">${bodyHtml}</div>`;
+            document.getElementById('modal-content').innerHTML = `<div class="max-h-80 overflow-y-auto pr-1">${notifBannerHtml}${bodyHtml}</div>`;
             const actions = document.getElementById('modal-actions');
             actions.innerHTML = '';
             const closeBtn = document.createElement('button');
@@ -3383,6 +3397,7 @@
                 if (!isFromMe) {
                     playMessageRingtone();
                     toast(`Pesan baru di Diskusi ${kelas} dari ${latest.senderName || 'Teman'}: "${String(latest.text || '').slice(0, 45)}"`, 'blue');
+                    sendSystemNotification(`Pesan Baru - Diskusi ${kelas}`, `${latest.senderName || 'Teman'}: ${String(latest.text || '').slice(0, 60)}`);
                     if (!onDiskusiTab) {
                         unreadDiskusiCount++;
                         updateFloatingChatBadge();
@@ -4998,9 +5013,46 @@
                 if (diff > 0 && diff <= remMins && !window._remindedSchedules.has(key)) {
                     window._remindedSchedules.add(key);
                     toast(`Pengingat: ${j.mapel} (Kelas ${j.kelas}) dimulai ${diff} menit lagi (${j.mulai})`, 'blue');
+                    sendSystemNotification('Pengingat Jadwal Eduw', `${j.mapel} (Kelas ${j.kelas}) dimulai ${diff} menit lagi (${j.mulai})`);
                     if (typeof playMessageRingtone === 'function') playMessageRingtone();
                 }
             });
+        }
+
+        async function requestEduwNotificationPermission() {
+            if (!('Notification' in window)) {
+                toast('Browser ini belum mendukung notifikasi sistem.', 'amber');
+                return false;
+            }
+            const permission = await Notification.requestPermission();
+            if (permission === 'granted') {
+                toast('Notifikasi Eduw berhasil diaktifkan!', 'emerald');
+                sendSystemNotification('Eduw Aktif', 'Pemberitahuan jadwal & diskusi kelas akan muncul di sini.');
+                openNotificationModal();
+                return true;
+            }
+            toast('Izin notifikasi ditolak. Aktifkan di pengaturan Chrome.', 'amber');
+            return false;
+        }
+
+        function sendSystemNotification(title, body) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            const icon = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%232563eb'/><path d='M96 42L26 76l70 34 56-27v45h14V76L96 42z' fill='white'/></svg>";
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready.then((reg) => {
+                    reg.showNotification(title, {
+                        body,
+                        icon,
+                        vibrate: [200, 100, 200],
+                        tag: 'eduw-notif',
+                        renotify: true
+                    });
+                }).catch(() => {
+                    try { new Notification(title, { body, icon }); } catch (e) {}
+                });
+            } else {
+                try { new Notification(title, { body, icon }); } catch (e) {}
+            }
         }
 
         // --- INIT ---
